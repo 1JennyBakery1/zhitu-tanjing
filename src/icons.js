@@ -1,0 +1,32 @@
+const paths = {
+  menu: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16M5.8 9h.4m-.4 3h.4"/>',
+  tune: '<path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  moon: '<path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>',
+  save: '<path d="M6 4.8Q6 3 8 3h8q2 0 2 2v16l-6-4-6 4Z"/>',
+  export: '<path d="M12 3v12m-4-4 4 4 4-4M4 15v3q0 3 3 3h10q3 0 3-3v-3"/>',
+  present:
+    '<rect x="3" y="4" width="18" height="13" rx="3"/><path d="M9 21l3-4 3 4"/><path d="m11 8 4 2.5-4 2.5Z" fill="currentColor"/>',
+  back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  minus: '<path d="M5 12h14"/>',
+  play: '<path d="M7 4.6Q7 3 8.3 4l12 7.2q1.3.8 0 1.6L8.3 20Q7 21 7 19.4Z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+  reset: '<path d="M3 4v5h5M3 9a9 9 0 1 1 1 9"/>',
+  home: '<path d="m12 2.5 9 5v10l-9 5-9-5v-10ZM12 13v9m0-9 9-5.5M12 13 3 7.5"/>',
+  max: '<path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4 2.4q-1.4.7-1.4 2.5m0 3h.01"/>',
+  trash: '<path d="M4 6h16M9 6V3h6v3M6 6l1 14h10l1-14M10 10v6m4-6v6"/>',
+  spark: '<path d="M10 3q.9 8 8 9-7 1-8 9Q9 13 2 12q7-1 8-9Zm9 0v6m-3-3h6"/>',
+  book: '<path d="M12 6q-4-3-10-1v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
+  layers: '<path d="m12 3 10 5-10 5L2 8Zm-10 9 10 5 10-5M2 16l10 5 10-5"/>',
+  eye: '<path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  arrow: '<path d="m9 6 6 6-6 6"/>',
+  ok: '<path d="m5 12 4 4L19 6"/>',
+  panel: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M15 4v16M18 9h.4M18 12h.4"/>',
+  hand: '<path d="M9 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-4q3-2 3 2v4q0 7-7 7h-2q-3 0-5-3l-4-6q-1-3 2-2l4 4Z"/>',
+};
+export const icon = (n) =>
+  `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[n]}</svg>`;

@@ -1,0 +1,21 @@
+{
+  "name": "zhitu-tanjing",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/check.mjs",
+    "examples": "node tools/examples.mjs",
+    "thumbs": "node tools/thumbs.mjs",
+    "verify": "npm run build && npm test && npm run examples && node tools/manifest.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3"
+  },
+  "version": "0.1.0"
+}
