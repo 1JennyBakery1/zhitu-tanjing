@@ -8,10 +8,12 @@ const out = 'dist/课堂示例';
 mkdirSync(out, { recursive: true });
 mkdirSync('docs', { recursive: true });
 try {
+  await p.click('[data-open=earth]');
   for (const [i, scene] of scenes.entries()) {
     await p.click(`[data-id="${scene.id}"]`);
     await p.click('[data-act=guide]');
     await p.click('[data-step="0"]');
+    await p.waitForTimeout(120);
     const evt = p.waitForEvent('download');
     await p.click('[data-act=export]');
     const item = await evt;
@@ -40,12 +42,24 @@ try {
     await cl.close();
     console.log('离线三步示例通过', scene.title);
   }
+  await p.click('[data-act=shelf]');
   await p.reload();
-  await p.waitForTimeout(740);
+  await p.mouse.move(1, 1);
+  await p.waitForTimeout(500);
   await p.screenshot({ path: 'docs/浅色.png' });
-  await p.click('[data-act=theme]');
+  await p.click('[data-theme-choice=dark]');
+  await p.mouse.move(1, 1);
   await p.waitForTimeout(400);
   await p.screenshot({ path: 'docs/暗黑.png' });
+  await p.click('[data-open=earth]');
+  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.toast')).opacity==='0');
+  await p.mouse.move(1, 1);
+  await p.waitForTimeout(560);
+  await p.screenshot({ path: 'docs/工作台暗黑.png' });
+  await p.click('[data-act=theme]');
+  await p.mouse.move(1, 1);
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: 'docs/工作台浅色.png' });
   assert.deepEqual(errors, []);
 } finally {
   await b.close();

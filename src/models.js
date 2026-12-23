@@ -192,11 +192,19 @@ export function cube(g, [angle, length], on, ctx, live) {
   let faces = [];
   function face(parent, i, pos) {
     let p = group(parent, pos);
-    box(p, l - 0.02, 0.052, l - 0.02, mat(on[0] ? colors[i] : blue, { roughness: 0.22 }), V(), 0.026);
+    box(
+      p,
+      l - 0.02,
+      0.052,
+      l - 0.02,
+      mat(on[0] ? colors[i] : blue, { roughness: 0.38, metalness: 0.045 }),
+      V(),
+      0.026,
+    );
     if (on[1])
       for (let s of [-1, 1]) {
-        rod(p, V(-l / 2, 0, (s * l) / 2), V(l / 2, 0, (s * l) / 2), 0.012, plain(white));
-        rod(p, V((s * l) / 2, 0, -l / 2), V((s * l) / 2, 0, l / 2), 0.012, plain(white));
+        rod(p, V(-l / 2, 0, (s * l) / 2), V(l / 2, 0, (s * l) / 2), 0.016, plain(white));
+        rod(p, V((s * l) / 2, 0, -l / 2), V((s * l) / 2, 0, l / 2), 0.016, plain(white));
       }
     if (on[2]) label(p, V(), 'ABCDEF'[i], colors[i], 0);
     faces[i] = p;
@@ -230,7 +238,7 @@ export function cube(g, [angle, length], on, ctx, live) {
   };
 }
 export function swing(g, [l, grav, start], on, ctx) {
-  const metal = mat(0xb4cde0, { metalness: 0.56 }),
+  const metal = mat(0xb4cde0, { metalness: 0.48, roughness: 0.28 }),
     foot = mat(0x2466a7);
   const groups = [];
   floor(g, -1.99, 6.8);
@@ -382,7 +390,7 @@ export function cone(g, [angle, d], on, ctx) {
       new T.ConeGeometry(h * k, h, 100, 1, true),
       mat(col, {
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.4,
         side: T.DoubleSide,
         depthWrite: false,
         roughness: 0.24,

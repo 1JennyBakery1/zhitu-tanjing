@@ -1,4 +1,21 @@
 const paths = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  recent: '<path d="M3 11a9 9 0 1 1 2.7 7.5M3 5v6h6m3-4v5l3 2"/>',
+  heart: '<path d="M12 20.6C8 17.3 2 13 2 8.4 2 3 9 1 12 6c3-5 10-3 10 2.4 0 4.6-6 8.9-10 12.2Z"/>',
+  folder: '<path d="M3 8h18M3 18V6q0-2 2-2h5l2 2h7q2 0 2 2v10q0 2-2 2H5q-2 0-2-2Z"/>',
+  system: '<rect x="2" y="3.5" width="20" height="14" rx="3"/><path d="M9 21h6m-3-3v3"/>',
+  forward: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  spin: '<path d="M18 8c2.3 1 4 2.4 4 4 0 3-4.5 5-10 5S2 15 2 12s4.5-5 10-5h1m-3-3 3 3-3 3M12 13v8"/>',
+  picture:
+    '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 19 5-5 2 2 5-6 5 6"/>',
+  undo: '<path d="m8 4-5 5 5 5M3 9h11a5.5 5.5 0 0 1 0 11H9"/>',
+  redo: '<path d="m16 4 5 5-5 5m5-5H10a5.5 5.5 0 0 0 0 11h5"/>',
+  grade: '<path d="m2 9 10-5 10 5-10 5Zm4 2v6q6 5 12 0v-6m4-2v7"/>',
+  math: '<path d="m3 19 16-16 2 17H3Zm9-4 4-4v4Z"/>',
+  atom: '<ellipse cx="12" cy="12" rx="10.7" ry="4.4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10.7" ry="4.4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
+  leaf: '<path d="M5 18C-1 6 14 7 20 3c1 13-5 20-15 15Zm-2 3 12-11"/>',
+  globe:
+    '<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/>',
   menu: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16M5.8 9h.4m-.4 3h.4"/>',
   tune: '<path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h4m4 0h10"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="18" r="2"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',

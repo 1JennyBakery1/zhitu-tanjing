@@ -9,10 +9,11 @@ try {
       .innerText()
       .then((s) => s.slice(0, 550)),
   );
-  await p.locator('[data-act=theme]').click();
+  await p.locator('[data-theme-choice=dark]').click();
   await p.waitForTimeout(400);
   await p.screenshot({ path: 'checks/night.png' });
-  await p.locator('[data-act=theme]').click();
+  await p.locator('[data-theme-choice=light]').click();
+  await p.click('[data-open=earth]');
   for (let d of scenes) {
     await p.locator(`[data-id="${d.id}"]`).click();
     await p.waitForTimeout(275);

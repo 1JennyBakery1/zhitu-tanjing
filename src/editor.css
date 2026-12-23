@@ -1,0 +1,327 @@
+/* Workbench additions */
+.name [data-act='shelf'] {
+  background: var(--panel);
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  margin-right: 0.15rem;
+}
+.name [data-act='shelf']:hover {
+  background: var(--selected);
+}
+.history-buttons {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 24px;
+  box-shadow: inset 0 1px 2px var(--edge);
+}
+.history-buttons button,
+.actions .history-buttons button {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-radius: 50%;
+  min-width: 2.3rem;
+  height: 2.3rem;
+  color: var(--ink);
+}
+.history-buttons button:hover {
+  background: var(--selected);
+}
+.history-buttons button:disabled {
+  opacity: 0.38;
+  cursor: default;
+  background: none;
+  transform: none;
+}
+.controls button[aria-pressed='true']:not(.play) {
+  color: var(--accent);
+  background: var(--chosen);
+}
+.controls,
+.readings {
+  box-shadow:
+    0 8px 24px #1e4c8210,
+    inset 0 1px 2px var(--edge);
+}
+.inspector,
+.library {
+  animation: panel-enter 0.24s ease-out;
+}
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+.thumb img {
+  object-fit: cover;
+  transform: scale(0.94);
+}
+.thumb.cube img,
+.thumb.terrain img,
+.thumb.throw img {
+  transform: scale(0.85);
+}
+.thumb.swing img {
+  transform: scale(0.88);
+}
+.thumb.cube,
+.thumb.throw {
+  background: linear-gradient(135deg, #ffe4bd, #fcdeb771);
+}
+.thumb.cell {
+  background: linear-gradient(135deg, #ffcbe4, #efd9ec99);
+}
+.stage:not([data-model='earth'], [data-model='terrain'], [data-model='swing'])::before {
+  content: '';
+  position: absolute;
+  inset: 80% 32% 6%;
+  background: radial-gradient(ellipse closest-side, #1948902e, transparent);
+  filter: blur(9px);
+  opacity: 0.7;
+}
+.stage[data-model='cone']::before {
+  inset: 85% 31% 0%;
+}
+[data-theme='dark'] .stage::before {
+  opacity: 0.45;
+}
+.number-box {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--edge);
+  background: var(--inside);
+  border-radius: 9px;
+  cursor: text;
+  transition: background 0.18s;
+}
+.number-box:hover,
+.number-box:focus-within {
+  background: var(--selected);
+  border-color: var(--glow);
+}
+.number-box small {
+  font-size: 0.92rem;
+  white-space: pre;
+}
+.slider .number-box input {
+  cursor: text;
+  min-width: 0;
+  appearance: textfield;
+  outline: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  width: 3.9ch;
+  text-align: center;
+  line-height: 1.55;
+  margin: 0;
+  letter-spacing: 0;
+  font-size: 0.97rem;
+}
+.number-box input::-webkit-inner-spin-button,
+.number-box input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.slider .number-box input:invalid {
+  color: #e44b36;
+}
+.slider input[type='range'] {
+  margin-top: 0.44rem;
+}
+.slider {
+  margin: clamp(1rem, 2.45vh, 1.6rem) 0;
+}
+@media (max-height: 850px) {
+  .slider {
+    margin: 1rem 0;
+  }
+}
+@media (max-height: 760px) {
+  .slider {
+    margin: 0.74rem 0;
+  }
+  .slider input[type='range'] {
+    margin-top: 0.35rem;
+  }
+  .teacher button {
+    height: 2.78rem;
+  }
+}
+@media (min-width: 1051px) and (max-width: 1140px) {
+  .controls {
+    gap: 0;
+  }
+  .controls button:not(.play) {
+    width: 2.35rem;
+    min-width: 2.35rem;
+  }
+}
+@media (max-width: 990px) {
+  .actions [data-act='png'] span,
+  .actions [data-act='save'] span {
+    display: none;
+  }
+  .actions [data-act='png'],
+  .actions [data-act='save'] {
+    padding: 0;
+  }
+}
+@media (max-width: 860px) {
+  .actions [data-act='export'] span {
+    display: none;
+  }
+  .actions [data-act='export'] {
+    padding: 0;
+  }
+  .name {
+    gap: 0.5rem;
+  }
+}
+@media (max-width: 750px) {
+  .name [data-act='shelf'] {
+    width: 2.44rem;
+    height: 2.44rem;
+  }
+  .history-buttons button,
+  .actions .history-buttons button {
+    min-width: 2rem;
+    height: 2rem;
+  }
+  .actions button {
+    padding: 0 0.65rem;
+  }
+}
+@media (max-width: 648px) {
+  #root:not(.browsing) .name h1 span {
+    display: none;
+  }
+  .history-buttons {
+    margin-right: 0.45rem;
+  }
+  .history-buttons button {
+    color: var(--dim);
+  }
+  .inspector .history-buttons button:last-child {
+    margin: 0;
+  }
+  .inspector .section-head {
+    gap: 0;
+  }
+  .inspector .section-head .subtle {
+    padding: 0 0.46rem;
+  }
+  .name [data-act='shelf'] {
+    margin: 0;
+  }
+}
+@media (max-width: 466px) {
+  #root:not(.browsing, .focus) .brand {
+    display: none;
+  }
+  #root:not(.browsing, .focus) .actions {
+    gap: 4px;
+  }
+  #root:not(.browsing, .focus) .name {
+    gap: 0.36rem;
+  }
+  #root:not(.browsing, .focus) .name h1 {
+    font-size: 1rem;
+  }
+  #root:not(.browsing, .focus) .actions button.primary {
+    padding: 0 0.48rem;
+  }
+  #root:not(.browsing, .focus) .actions button {
+    min-width: 2.42rem;
+  }
+  .controls {
+    gap: 0;
+    padding: 0.3rem;
+  }
+  .controls i {
+    display: none;
+  }
+  .controls button {
+    min-width: 2.18rem;
+    width: 2.18rem;
+  }
+  .controls .play {
+    min-width: 2.4rem;
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .toast {
+    width: max-content;
+    max-width: 95%;
+  }
+}
+@media (max-width: 360px) {
+  #root:not(.browsing, .focus) .actions button {
+    min-width: 2.2rem;
+  }
+  .actions [data-act='present'].primary span {
+    display: none;
+  }
+  .actions [data-act='present'].primary .icon {
+    display: block;
+  }
+  .actions [data-act='present'].primary {
+    padding: 0;
+  }
+  .controls button:not(.play) {
+    min-width: 1.95rem;
+    width: 1.95rem;
+  }
+  .controls select {
+    width: 3.8rem;
+    padding: 0.28rem 0.13rem;
+  }
+  .controls button .icon {
+    width: 1.12rem;
+    height: 1.12rem;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .showright .slider .number-box input {
+    height: auto;
+  }
+  .showright .slider input[type='range'] {
+    margin-top: 0.2rem;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .inspector .section-head h2 .icon,
+  .inspector .section-head button.subtle span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .library,
+  .inspector {
+    animation: none;
+  }
+}
+.inspector .section-head > button:last-child {
+  margin-right: 0;
+}
+.focus .history-buttons,
+.portable .history-buttons {
+  display: none;
+}
+.slider .number-box:focus-within #latitude {
+  display: none;
+}

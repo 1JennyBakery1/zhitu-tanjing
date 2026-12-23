@@ -25,6 +25,7 @@ const pass = (msg) => {
   log.push(msg);
 };
 try {
+  await p.click('[data-open=earth]');
   assert.deepEqual(stats('earth', [90, 23.5, 40])[1], ['白昼时长', '14.85 h']);
   assert.equal(stats('earth', [270, 23.5, 40])[1][1], '9.15 h');
   assert.equal(stats('earth', [90, 0, 87])[1][1], '12.00 h');

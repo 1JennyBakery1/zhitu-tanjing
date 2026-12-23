@@ -2,3 +2,4 @@ node_modules/
 checks/
 *.zip
 *.log
+archive/

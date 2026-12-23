@@ -1,3 +1,4 @@
+import { shelf } from './gallery.js';
 import { lessons } from './lessons.js';
 import { scenes, stats, latitude } from './catalog.js';
 import { viewport } from './view.js';
@@ -33,37 +34,66 @@ const encode = (str) =>
     (s) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[s],
   );
 const defFor = (id) => scenes.find((d) => d.id === id) || scenes[0];
-let current = defFor(initial?.id),
+const systemTheme = matchMedia('(prefers-color-scheme:dark)');
+const previous = read('night', null);
+let themePref = initial
+  ? initial.dark
+    ? 'dark'
+    : 'light'
+  : read('theme', previous == null ? 'system' : previous ? 'dark' : 'light');
+let gallery,
+  current = defFor(initial?.id),
   s,
   view,
   subject = '全部',
   savedOnly = false,
   saves = initial ? [] : read('saves', []),
   drafts = {},
-  mode = initial?.dark ?? read('night', matchMedia('(prefers-color-scheme:dark)').matches),
+  mode = false,
   focus = !!initial,
   tab = '';
 if (!Array.isArray(saves)) saves = [];
+const past = [],
+  future = [];
+let editKey = null;
 const app = $('#root');
 app.innerHTML = `<div class="aurora" aria-hidden="true"><div></div><div></div><div></div></div>
-<header><div class="name"><div class="brand"><img src="${media.apple}" alt=""></div><h1>知途探境 <span>· 3D 互动</span></h1><small>v${VERSION}</small></div>
-<section class="actions">${btn('help', 'help', '使用说明')}${btn('theme', 'moon', '切换暗黑模式')}${btn('save', 'save', '保存到我的教具', '保存', 'editor')}${btn('export', 'export', '导出离线 HTML', '导出 HTML', 'editor')}${btn('present', 'present', '课堂演示', '课堂演示', 'primary')}${btn('fullscreen', 'max', '全屏切换', '', 'projector')}</section></header>
+<header><div class="name">${btn('shelf', 'back', '返回教具库', '', 'editor')}<div class="brand"><img src="${media.apple}" alt=""></div><h1>知途探境 <span>· 3D 互动</span></h1><small>v${VERSION}</small></div>
+<section class="actions"><div class="appearance glass" role="group" aria-label="主题模式">${[
+  ['sun', 'light', '浅色模式'],
+  ['moon', 'dark', '暗黑模式'],
+  ['system', 'system', '跟随系统'],
+]
+  .map(
+    ([ic, style, name]) =>
+      `<button data-theme-choice="${style}" title="${name}" aria-label="${name}">${icon(ic)}</button>`,
+  )
+  .join(
+    '',
+  )}</div>${btn('help', 'help', '使用说明')}${btn('theme', 'moon', '切换暗黑模式')}<div class="history-buttons editor glass">${btn('undo', 'undo', '撤销 (Ctrl+Z)')}${btn('redo', 'redo', '重做 (Ctrl+Shift+Z)')}</div>${btn('save', 'save', '保存到我的课件', '保存', 'editor')}${btn('png', 'picture', '导出高清透明 PNG 图片', 'PNG', 'editor')}${btn('export', 'export', '导出离线 HTML', '导出 HTML', 'editor')}${btn('present', 'present', '课堂演示', '课堂演示', 'primary')}${btn('fullscreen', 'max', '全屏切换', '', 'projector')}</section></header>
 <main><aside class="library glass" aria-label="教具库">
 <div class="section-head"><h2>${icon('book')}教具库</h2>${btn('library', 'menu', '收起教具库')}</div>
-<div class="seg"><button data-tab="all" aria-pressed="true">示例模板</button><button data-tab="mine" aria-pressed="false">我的教具</button></div>
+<div class="seg"><button data-tab="all" aria-pressed="true">示例模板</button><button data-tab="mine" aria-pressed="false">我的课件</button></div>
 <label class="search">${icon('search')}<input type="search" autocomplete="off" placeholder="搜索教具或知识点" aria-label="搜索教具或知识点"></label>
 <div class="filter">${['全部', '数学', '物理', '生物', '地理'].map((d) => `<button data-sub="${d}" aria-pressed="${d === '全部'}">${d}</button>`).join('')}</div>
 <div id="list"></div><footer class="inventory"></footer></aside>
 <section class="work"><div class="headline"><div class="mobtools">${btn('openlib', 'menu', '展开教具库', '', 'glass')}${btn('opentune', 'tune', '展开参数面板', '', 'glass')}</div><div class="heading"><div class="kicker"></div><h2></h2><button class="question" data-act="answer"></button><div class="stepbar" hidden><button data-act="prevStep" aria-label="上一步">${icon('arrow')}</button><strong></strong><button data-act="nextStep" aria-label="下一步">${icon('arrow')}</button><button data-act="endStep" aria-label="结束分步演示">${icon('close')}</button></div></div></div>
 <div class="stage"><div class="labels"></div></div>
-<div class="lower"><div class="readings glass" aria-live="off"></div><div class="controls glass">${btn('play', 'play', '播放演示', '', 'play')}<div class="speed"><select aria-label="演示速度">${[0.25, 0.5, 1, 1.5, 2, 3].map((x) => `<option value="${x}">${x}×</option>`).join('')}</select></div>${btn('restart', 'reset', '从头演示')}<i></i>${btn('out', 'minus', '缩小')}${btn('in', 'plus', '放大')}${btn('home', 'home', '复位视角')}${btn('views', 'eye', '切换视角')}<i></i>${btn('fullscreen2', 'max', '全屏切换')}</div>
-<div class="tip">${icon('hand')}拖动旋转　·　滚轮缩放　·　空格播放</div></div>
+<div class="lower"><div class="readings glass" aria-live="off"></div><div class="controls glass">${btn('play', 'play', '播放演示', '', 'play')}<div class="speed"><select aria-label="演示速度">${[0.25, 0.5, 1, 1.5, 2, 3].map((x) => `<option value="${x}">${x}×</option>`).join('')}</select></div>${btn('restart', 'reset', '从头演示')}<i></i>${btn('out', 'minus', '缩小')}${btn('in', 'plus', '放大')}${btn('home', 'home', '复位视角')}${btn('views', 'eye', '切换视角')}${btn('spin', 'spin', '自动旋转视角')}<i></i>${btn('fullscreen2', 'max', '全屏切换')}</div>
+<div class="tip">${icon('hand')}拖动旋转　·　双击聚焦　·　滚轮缩放　·　空格播放</div></div>
 </section>
 <aside class="inspector glass" aria-label="参数面板"><div class="section-head"><h2>${icon('tune')}参数调节</h2>${btn('params', 'reset', '恢复默认设置', '重置', 'subtle')}${btn('closetune', 'panel', '收起参数面板')}</div>
 <div class="scroll"><div class="presets"></div><div class="sliders"></div><div class="divider"></div><h3>${icon('layers')}显示选项</h3><div class="layers"></div><button class="freeze" data-act="freeze"></button>
 <div class="teacher"><button data-act="guide">${icon('spark')}分步示例${icon('arrow')}</button><button data-act="notes">${icon('book')}模型说明${icon('arrow')}</button></div></div>
 </aside></main>
 <dialog id="dialog" class="glass"><div class="section-head"><h2></h2>${btn('close', 'close', '关闭')}</div><div id="content"></div></dialog><div class="toast" role="status"></div>`;
+const compact = matchMedia('(max-width:648px)');
+function placeHistory() {
+  const anchor = act(compact.matches ? 'params' : 'save');
+  anchor.before($('.history-buttons'));
+}
+placeHistory();
+compact.addEventListener('change', placeHistory);
 function syncLayout() {
   app.classList.toggle('focus', focus);
   app.classList.toggle('portable', !!initial);
@@ -76,6 +106,10 @@ function syncLayout() {
   act('present').setAttribute('aria-label', display);
 }
 function theme() {
+  mode = themePref === 'system' ? systemTheme.matches : themePref === 'dark';
+  all('[data-theme-choice]').forEach((el) =>
+    el.setAttribute('aria-pressed', el.dataset.themeChoice === themePref),
+  );
   document.documentElement.dataset.theme = mode ? 'dark' : 'light';
   const b = act('theme');
   b.innerHTML = icon(mode ? 'sun' : 'moon');
@@ -87,6 +121,17 @@ function theme() {
     view?.refresh();
   }
 }
+function setTheme(value) {
+  themePref = value;
+  theme();
+  if (!initial) {
+    store('theme', value);
+    store('night', mode);
+  }
+}
+systemTheme.addEventListener('change', () => {
+  if (themePref === 'system') theme();
+});
 theme();
 syncLayout();
 let timeout;
@@ -97,7 +142,7 @@ function toast(text) {
   timeout = setTimeout(() => $('.toast').classList.remove('visible'), 2150);
 }
 function renderLibrary() {
-  if (initial) return;
+  if (initial || !s) return;
   const query = $('.search input').value.trim().toLowerCase();
   const records = (savedOnly ? saves.map((v, i) => ({ ...v, pos: i })) : scenes).filter((v) => {
     const d = defFor(v.id);
@@ -114,7 +159,7 @@ function renderLibrary() {
         return `<div class="item${active ? ' chosen' : ''}"><button type="button" class="entry" ${savedOnly ? `data-saved="${v.pos}"` : `data-id="${d.id}"`} aria-pressed="${active}"><span class="thumb ${d.id}">${media.thumbs[d.id] ? `<img alt="" src="${media.thumbs[d.id]}">` : icon('home')}</span><span class="meta"><b>${encode(v.name || d.title)}</b><small>${d.subject} <em>·</em> ${savedOnly ? d.title : d.level}</small></span>${active && !savedOnly ? icon('ok') : ''}</button>${savedOnly ? `<button data-del="${v.pos}" aria-label="移除 ${encode(v.name)}">${icon('trash')}</button>` : ''}</div>`;
       })
       .join('') ||
-    `<p class="empty">${savedOnly && !saves.length ? '调好参数后，点顶部的「保存」即可收藏这节课。' : '没有找到匹配的教具'}</p>`;
+    `<p class="empty">${savedOnly && !saves.length ? '调好参数后，点顶部的「保存」即可保存这节课。' : '没有找到匹配的教具'}</p>`;
   $('.inventory').innerHTML =
     `<span>${records.length} 个${savedOnly ? '教具' : '模板'}</span><span>${savedOnly ? '本机保存' : '离线可用'}</span>`;
   all('[data-tab]').forEach((b) =>
@@ -132,7 +177,12 @@ function inputUI() {
       el = $('#r' + i);
     el.value = v;
     el.style.setProperty('--val', (100 * (v - cfg[1])) / (cfg[2] - cfg[1]) + '%');
-    $('#v' + i).textContent = format(i, v);
+    const direct = $('#v' + i);
+    if (document.activeElement !== direct) direct.value = Number(v.toFixed(3));
+    if (current.id === 'earth' && i === 2) {
+      $('#latitude').textContent = v === 0 ? '赤道' : v < 0 ? '南纬' : '北纬';
+      if (document.activeElement !== direct) direct.value = Math.abs(v);
+    }
     el.setAttribute('aria-valuetext', format(i, v));
   });
   all('[data-preset]').forEach((b) =>
@@ -142,6 +192,7 @@ function inputUI() {
 function checkpoint(index) {
   const points = lessons[current.id];
   if (index < 0 || index >= points.length) return;
+  remember();
   const [, values, opts = {}] = points[index];
   const frozen = opts.compare == null ? null : stats(current.id, points[opts.compare][1], 0);
   load(current.id, {
@@ -178,8 +229,8 @@ function panel() {
     .join('');
   $('.sliders').innerHTML = d.controls
     .map(
-      ([name, min, max, step], i) =>
-        `<label class="slider"><span><b>${name}</b><output id="v${i}" for="r${i}"></output></span><input type="range" min="${min}" max="${max}" step="${step}" id="r${i}" data-range="${i}" aria-label="${name}"></label>`,
+      ([name, min, max, step, , unit], i) =>
+        `<div class="slider"><span><label for="r${i}"><b>${name}</b></label><label class="number-box" title="范围 ${min} 到 ${max}${d.id === 'earth' && i === 2 ? '，南纬输入负数' : ''}">${d.id === 'earth' && i === 2 ? '<small id="latitude"></small>' : ''}<input type="number" id="v${i}" min="${min}" max="${max}" step="${step}" data-number="${i}" aria-label="${name}数值"><small>${unit}</small></label></span><input type="range" min="${min}" max="${max}" step="${step}" id="r${i}" data-range="${i}" aria-label="${name}"></div>`,
     )
     .join('');
   $('.layers').innerHTML = d.layers
@@ -196,6 +247,8 @@ function panel() {
   $('.scroll').scrollTop = 0;
   inputUI();
   playUI();
+  spinUI();
+  historyUI();
   readings(true);
 }
 function playUI() {
@@ -231,6 +284,33 @@ function readings(force = false) {
       if (el && el.textContent !== it[1]) el.textContent = it[1];
     });
 }
+function spinUI() {
+  act('spin').setAttribute('aria-pressed', !!s.spin);
+  act('spin').title = s.spin ? '停止自动旋转' : '自动旋转视角';
+}
+function historyUI() {
+  act('undo').disabled = !past.length;
+  act('redo').disabled = !future.length;
+}
+function remember(id = null) {
+  if (!s || (id !== null && id === editKey)) return;
+  past.push({ ...snapshot(), uid: s.saved });
+  if (past.length > 60) past.shift();
+  future.length = 0;
+  editKey = id;
+  historyUI();
+}
+function travel(from, to) {
+  if (!from.length) return;
+  to.push({ ...snapshot(), uid: s.saved });
+  editKey = null;
+  const drawer = tab,
+    scroll = $('.scroll').scrollTop;
+  load(current.id, from.pop());
+  tab = drawer;
+  syncLayout();
+  $('.scroll').scrollTop = scroll;
+}
 function snapshot() {
   return {
     version: VERSION,
@@ -242,12 +322,14 @@ function snapshot() {
     time: s.time,
     rate: s.rate,
     playing: s.playing,
+    spin: !!s.spin,
     dark: mode,
     ...view?.pose(),
   };
 }
 function load(id, restore) {
   current = defFor(id);
+  editKey = null;
   s = {
     values: current.controls.map((c) => c[4]),
     layers: [true, true, true],
@@ -267,11 +349,60 @@ function load(id, restore) {
   view?.load(current, s);
   document.title = (initial ? current.title + ' · ' : '') + title;
 }
-function select(id, rec) {
-  drafts[current.id] = snapshot();
-  load(id, rec || drafts[id]);
+function keep() {
+  if (!s || initial || app.classList.contains('browsing')) return;
+  const state = { ...snapshot(), uid: s.saved };
+  drafts[current.id] = state;
+  gallery.remember(state);
 }
-function change(i, value) {
+function startView() {
+  if (view || $('.fallback')) return;
+  try {
+    view = viewport(
+      $('.stage'),
+      media,
+      () => readings(),
+      () => remember(),
+    );
+  } catch (e) {
+    $('.stage').innerHTML =
+      '<div class="fallback glass">当前浏览器无法开启 WebGL 2。<br>请在 Chrome 或 Edge 中开启图形加速后重试。</div>';
+    act('png').disabled = true;
+    act('spin').disabled = true;
+  }
+}
+function select(id, rec, route = true) {
+  const fromShelf = app.classList.contains('browsing') || !s;
+  keep();
+  gallery.hide();
+  startView();
+  past.length = 0;
+  future.length = 0;
+  if (fromShelf) {
+    savedOnly = !!rec?.uid && saves.some((v) => v.uid === rec.uid);
+    subject = '全部';
+    $('.search input').value = '';
+  }
+  load(id, rec || drafts[id]);
+  if (route && location.hash !== '#' + id) history.pushState({ id }, '', '#' + id);
+  keep();
+}
+function libraryHome(route = true) {
+  keep();
+  focus = false;
+  tab = '';
+  syncLayout();
+  gallery.show();
+  if (route && location.hash) history.pushState(null, '', location.href.split('#')[0]);
+}
+function route() {
+  const id = location.hash.slice(1);
+  if (scenes.some((d) => d.id === id)) select(id, drafts[id] || gallery.last(id), false);
+  else libraryHome(false);
+}
+function change(i, value, key = null) {
+  if (s.values[i] === value && !(current.id === 'cube' && i === 0 && s.playing)) return;
+  remember(key);
   s.values[i] = value;
   if (current.id === 'cube' && i === 0) {
     s.playing = false;
@@ -304,8 +435,8 @@ function modal(head, body) {
 }
 function saveDialog() {
   modal(
-    '保存到我的教具',
-    `<form id="savename"><label>教具名称<input autofocus required maxlength="42" value="${current.title} · ${saves.length + 1}" autocomplete="off"></label><p>在本机浏览器中保留参数、标注、播放位置和视角。换电脑上课请导出 HTML。</p><button class="primary">保存教具</button></form>`,
+    '保存到我的课件',
+    `<form id="savename"><label>课件名称<input autofocus required maxlength="42" value="${current.title} · ${saves.length + 1}" autocomplete="off"></label><p>在本机浏览器中保留参数、标注、播放位置和视角。换电脑上课请导出 HTML。</p><button class="primary">保存课件</button></form>`,
   );
   $('#savename').onsubmit = (e) => {
     e.preventDefault();
@@ -324,8 +455,29 @@ function saveDialog() {
     $('.search input').value = '';
     dialog.close();
     renderLibrary();
-    toast('已保存到「我的教具」');
+    toast('已保存到「我的课件」');
   };
+}
+function saveFile(blob, name) {
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+async function image() {
+  if (!view) return;
+  const name = current.title;
+  act('png').disabled = true;
+  try {
+    const data = await view.png();
+    saveFile(data, `知途探境-${name}.png`);
+    toast('已生成高清透明 PNG 图片');
+  } catch {
+    toast('图片生成失败，请重试或检查图形加速设置');
+  } finally {
+    act('png').disabled = false;
+  }
 }
 function download() {
   const snapshotData = snapshot(),
@@ -343,11 +495,10 @@ function download() {
     $('#credits').outerHTML +
     $('#bundle').outerHTML +
     '</body></html>';
-  const a = document.createElement('a');
-  a.download = `知途探境-${current.title}-v${VERSION}.html`;
-  a.href = URL.createObjectURL(new Blob([doc], { type: 'text/html;charset=UTF-8' }));
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  saveFile(
+    new Blob([doc], { type: 'text/html;charset=UTF-8' }),
+    `知途探境-${current.title}-v${VERSION}.html`,
+  );
   toast('已生成可离线打开的互动课件');
 }
 function openDrawer(side) {
@@ -371,6 +522,16 @@ async function full() {
   }
 }
 const actions = {
+  shelf: libraryHome,
+  png: image,
+  undo: () => travel(past, future),
+  redo: () => travel(future, past),
+  spin() {
+    remember();
+    s.spin = !s.spin;
+    spinUI();
+    view?.paint();
+  },
   guide() {
     modal(
       '分步示例 · ' + current.title,
@@ -384,19 +545,19 @@ const actions = {
     checkpoint(s.step + 1);
   },
   endStep() {
+    remember();
     s.step = undefined;
     stepUI();
   },
   freeze() {
+    remember();
     s.frozen = s.frozen ? null : stats(current.id, s.values, s.time);
     freezeUI();
     readings(true);
     toast(s.frozen ? '已保留原读数，调节参数即可对照' : '已清除对照');
   },
   theme() {
-    mode = !mode;
-    theme();
-    if (!initial) store('night', mode);
+    setTheme(mode ? 'light' : 'dark');
   },
   export: download,
   save: saveDialog,
@@ -409,6 +570,7 @@ const actions = {
   opentune: () => openDrawer('right'),
   play,
   restart() {
+    remember();
     s.time = 0;
     if (current.id === 'cube') {
       s.values[0] = 0;
@@ -417,10 +579,22 @@ const actions = {
     view?.paint();
     readings(true);
   },
-  in: () => view?.zoom(1.18),
-  out: () => view?.zoom(1 / 1.18),
-  home: () => view?.view(),
+  in: () => {
+    remember();
+    view?.zoom(1.18);
+  },
+  out: () => {
+    remember();
+    view?.zoom(1 / 1.18);
+  },
+  home: () => {
+    remember();
+    s.spin = false;
+    spinUI();
+    view?.view();
+  },
   params() {
+    remember();
     if (initial) {
       load(current.id, initial);
       tab = 'right';
@@ -454,7 +628,7 @@ const actions = {
   help() {
     modal(
       title,
-      `<p>v${VERSION}　·　离线互动教具</p><h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」开始讲授，用左右方向键切换步骤。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
+      `<p>v${VERSION}　·　离线互动教具</p>${initial ? '' : '<h3>备课</h3><p>按学科、学段或关键词找到教具。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p>'}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」开始讲授，用左右方向键切换步骤。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
     );
   },
 };
@@ -469,7 +643,8 @@ app.addEventListener('click', (e) => {
     return;
   }
   const d = b.dataset;
-  if (d.act) {
+  if (d.themeChoice) setTheme(d.themeChoice);
+  else if (d.act) {
     actions[d.act]?.();
     if (e.detail > 0) b.blur();
   } else if (d.sub) {
@@ -490,7 +665,7 @@ app.addEventListener('click', (e) => {
   } else if (d.del != null) {
     let i = +d.del;
     modal(
-      '移除教具',
+      '移除课件',
       `<p>从本机移除「${encode(saves[i].name)}」？已导出的课件会保留。</p><button class="danger" id="confirm">确认移除</button>`,
     );
     $('#confirm').onclick = () => {
@@ -498,10 +673,14 @@ app.addEventListener('click', (e) => {
       if (store('saves', arr)) saves = arr;
       else toast('移除失败');
       renderLibrary();
+      if (app.classList.contains('browsing')) gallery.render();
       dialog.close();
     };
   } else if (d.preset != null) change(0, +d.preset);
   else if (d.view != null) {
+    remember();
+    s.spin = false;
+    spinUI();
     view?.view([current.view, [0, 0, 1], [0, 1, 0.0001], [1, 0, 0]][+d.view]);
     dialog.close();
   }
@@ -509,15 +688,64 @@ app.addEventListener('click', (e) => {
 app.addEventListener('input', (e) => {
   let el = e.target;
   if (el.matches('.search input')) renderLibrary();
-  if (el.dataset.range != null) change(+el.dataset.range, el.valueAsNumber);
+  if (el.dataset.range != null) change(+el.dataset.range, el.valueAsNumber, el);
+  if (el.dataset.number != null && el.validity.valid && Number.isFinite(el.valueAsNumber))
+    change(+el.dataset.number, el.valueAsNumber, el);
   if (el.dataset.layer != null) {
+    remember();
     s.layers[+el.dataset.layer] = el.checked;
     view?.refresh();
   }
 });
-$('.speed select').onchange = (e) => (s.rate = Number(e.target.value));
+app.addEventListener('change', (e) => {
+  if (e.target.dataset.range != null) editKey = null;
+});
+app.addEventListener('focusin', (e) => {
+  const el = e.target;
+  if (el.dataset.number == null) return;
+  if (current.id === 'earth' && el.dataset.number === '2') el.value = s.values[2];
+  el.select();
+});
+app.addEventListener('focusout', (e) => {
+  const el = e.target;
+  if (el.dataset.number == null || !el.isConnected) return;
+  const index = +el.dataset.number,
+    n = el.valueAsNumber;
+  if (Number.isFinite(n)) {
+    const slider = $('#r' + index);
+    slider.value = n;
+    const valid = slider.valueAsNumber;
+    if (valid !== n) toast(`已按可用范围和步长调整为 ${format(index, valid)}`);
+    change(index, valid, el);
+  }
+  el.value = current.id === 'earth' && index === 2 ? Math.abs(s.values[index]) : s.values[index];
+  editKey = null;
+});
+$('.speed select').onchange = (e) => {
+  remember();
+  s.rate = Number(e.target.value);
+};
 window.addEventListener('keydown', (e) => {
-  if (dialog.open || e.target.closest('input,textarea,select') || e.repeat) return;
+  if (dialog.open || e.repeat || e.isComposing) return;
+  if (e.target.dataset.number != null && ['Escape', 'Enter'].includes(e.key)) {
+    e.preventDefault();
+    e.target.blur();
+    return;
+  }
+  if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select')) return;
+  if (app.classList.contains('browsing')) {
+    if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+      e.preventDefault();
+      gallery.search();
+    }
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && ['z', 'y'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+    (e.shiftKey || e.key.toLowerCase() === 'y' ? actions.redo : actions.undo)();
+    return;
+  }
+  if (e.target.closest('input')) return;
   if (Number.isInteger(s.step) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
     e.preventDefault();
     checkpoint(s.step + (e.key === 'ArrowLeft' ? -1 : 1));
@@ -534,11 +762,15 @@ window.addEventListener('keydown', (e) => {
     } else if (focus && !initial) present();
   }
 });
-try {
-  view = viewport($('.stage'), media, () => readings());
-} catch (e) {
-  $('.stage').innerHTML =
-    '<div class="fallback glass">当前浏览器无法开启 WebGL 2。<br>请在 Chrome 或 Edge 中开启图形加速后重试。</div>';
-  console.error(e);
+if (initial) {
+  startView();
+  load(current.id, initial);
+} else {
+  gallery = shelf({ app, media, read, store, toast, encode, getSaves: () => saves, open: select });
+  route();
+  window.addEventListener('popstate', route);
+  window.addEventListener('pagehide', keep);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) keep();
+  });
 }
-load(current.id, initial);
