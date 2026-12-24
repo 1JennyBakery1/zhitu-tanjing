@@ -1,8 +1,8 @@
 # 知途探境 · 3D 互动
 
-**v0.2.0 · 2026 年 12 月 23 日**
+**[在线体验](https://1jennybakery1.github.io/zhitu-tanjing/)　·　[下载最新版离线 HTML](https://github.com/1JennyBakery1/zhitu-tanjing/releases/latest/download/ZhituTanjing-Offline.html)　·　[课堂示例](#教具内容)　·　[教师使用指南](dist/教师使用指南.txt)　·　[更新日志](CHANGELOG.md)**
 
-打开 [完整版](index.html) 就可以备课。给学生演示时，可以选择 [课堂示例](dist/课堂示例) 中的任意一个 HTML。主文件和单课均已内嵌 Three.js、界面及各自需要的贴图。首次使用请阅读 [教师使用指南](dist/教师使用指南.txt)。
+**[v0.2.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.2.0) · 2026 年 12 月 24 日上线**　数学、物理、生物、地理共 8 个三维教具，24 个演示步骤。选一个教具，拖动滑块就能观察模型和读数的变化。备好课后点「导出 HTML」，把这一课带到教室，断网也能继续调参。
 
 ![教具库](docs/浅色.png)
 
@@ -15,19 +15,22 @@
 
 [暗黑教具库](docs/暗黑.png) · [浅色工作台](docs/工作台浅色.png) · [暗黑工作台](docs/工作台暗黑.png) · [离线示例课](docs/示例课.png)
 
+## 第一次上课
 
-## 首次试讲
-
-打开 [地球与四季](dist/课堂示例/地理-地球与四季.html)，按右方向键从夏至切换到冬至。比较白昼时长，再把地轴倾角调为 0°。使用右上角的太阳或月亮按钮换主题。在完整版里点「保留读数对照」可随时固定一组数值。
+- **直接试讲**　打开[地球与四季](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E5%9C%B0%E7%90%86-%E5%9C%B0%E7%90%83%E4%B8%8E%E5%9B%9B%E5%AD%A3.html)，按右方向键从夏至切换到冬至。比较白昼时长，再按一次右方向键，把地轴倾角调为 0°，观察读数的变化。
+- **自己备课**　在[教具库](https://1jennybakery1.github.io/zhitu-tanjing/)打开模板，调整参数和视角。点「保留读数对照」可固定当前读数，再调参数做比较。用「保存」留在本机，用「导出 HTML」带到另一台电脑。
+- **教室没有网络**　提前下载 [ZhituTanjing-Offline.html](https://github.com/1JennyBakery1/zhitu-tanjing/releases/latest/download/ZhituTanjing-Offline.html)。只需这一个文件，用支持 WebGL 2 的 Chrome 或 Edge 打开即可使用完整教具库。若下载的是源码压缩包，请先解压，再打开根目录的 `index.html`。
 
 ## 教具内容
 
+点教具名称直接打开对应的示例课。按左右方向键切换步骤，点「调整参数」可以自由探索。
+
 | 学科 | 教具 | 课堂操作 |
 | --- | --- | --- |
-| 数学 | 正方体展开、圆锥曲线 | 动态折叠、显示相对面、改变截面角度 |
-| 物理 | 单摆对照实验、斜抛运动 | 对比摆长和周期、发射角与射程 |
-| 生物 | DNA 双螺旋、动物细胞剖面 | 分离双链、显示配对、拆开细胞结构 |
-| 地理 | 地球与四季、等高线与地形 | 查看昼夜长短、俯视山体对照等高线 |
+| 数学 | [正方体展开](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E6%95%B0%E5%AD%A6-%E6%AD%A3%E6%96%B9%E4%BD%93%E5%B1%95%E5%BC%80.html)、[圆锥曲线](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E6%95%B0%E5%AD%A6-%E5%9C%86%E9%94%A5%E6%9B%B2%E7%BA%BF.html) | 动态折叠、显示相对面、改变截面角度 |
+| 物理 | [单摆对照实验](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E7%89%A9%E7%90%86-%E5%8D%95%E6%91%86%E5%AF%B9%E7%85%A7%E5%AE%9E%E9%AA%8C.html)、[斜抛运动](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E7%89%A9%E7%90%86-%E6%96%9C%E6%8A%9B%E8%BF%90%E5%8A%A8.html) | 对比摆长和周期、发射角与射程 |
+| 生物 | [DNA 双螺旋](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E7%94%9F%E7%89%A9-DNA%20%E5%8F%8C%E8%9E%BA%E6%97%8B.html)、[动物细胞剖面](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E7%94%9F%E7%89%A9-%E5%8A%A8%E7%89%A9%E7%BB%86%E8%83%9E%E5%89%96%E9%9D%A2.html) | 分离双链、显示配对、拆开细胞结构 |
+| 地理 | [地球与四季](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E5%9C%B0%E7%90%86-%E5%9C%B0%E7%90%83%E4%B8%8E%E5%9B%9B%E5%AD%A3.html)、[等高线与地形](https://1jennybakery1.github.io/zhitu-tanjing/dist/%E8%AF%BE%E5%A0%82%E7%A4%BA%E4%BE%8B/%E5%9C%B0%E7%90%86-%E7%AD%89%E9%AB%98%E7%BA%BF%E4%B8%8E%E5%9C%B0%E5%BD%A2.html) | 查看昼夜长短、俯视山体对照等高线 |
 
 每个模板有 3 个预设教学步骤，支持自由调参。主文件可以把教具保存到当前浏览器。用「导出 HTML」单独带走当前一课，课件保留可调整的参数、标签、视角、主题、演示速度、时间、步骤和对照读数。导出后不会携带老师保存的其他记录。
 
@@ -35,7 +38,7 @@
 
 - 在支持 WebGL 2 的浏览器中打开。验证环境为 Windows 上的 Chrome。内置预览器可能限制脚本或下载，建议使用外部浏览器。
 - 单摆按小角度近似，抛体忽略空气阻力，发射与落点等高。昼夜长短按几何模型计算，地球采用固定月影像。地形、DNA 和细胞用于课堂示意。具体假设见各模板「模型说明」。
-- 收藏、最近使用和「我的课件」保存在当前浏览器，换浏览器、换路径或清理本地数据可能需要重新导出。使用前请把重要设置导出为单课文件。
+- 收藏、最近使用和「我的课件」保存在当前浏览器，在线版和离线版不会自动同步。换电脑、换浏览器、移动文件或清理本地数据前，请把重要课件逐个导出为 HTML。
 - 当前为可定制模板与预设步骤。自定义模型导入、教师录制步骤和在线同步尚未实现。
 
 ## 工程与测试
@@ -58,6 +61,8 @@ python tools/package.py
 - `dist` 存放教师交付文件，`docs` 存放实际运行截图及验证说明。`checks` 和 `node_modules` 不进入发布包。
 
 ## 版本与发布
+
+查看[本版说明](docs/releases/v0.2.0.md)、[发布规范](RELEASING.md)和[最新发布版](https://github.com/1JennyBakery1/zhitu-tanjing/releases/latest)。
 
 版本取自 `package.json`。变更版本时同步锁文件、使用指南和变更记录，保留历史 ZIP 与本地 Git 标签。`dist` 只放当前版本。打包前请将旧版 `dist` 另存至 `archive/v版本号/dist`，从当前 `dist` 中移除旧版主文件。教师包包含主文件、8 节单课、使用指南和校验清单。源码快照不含开发依赖与测试临时文件。
 
