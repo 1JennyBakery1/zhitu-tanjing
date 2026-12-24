@@ -109,15 +109,19 @@ function plant(g, [size, sep], on) {
   };
   if (on[0]) {
     const wall = shell(1 + 0.08 * k, mat(0x399b43, { transparent: true, opacity: 0.78 }), 0.16);
+    wall.userData.tool = '细胞壁';
     if (on[2]) label(wall, V(-2, 1.2, 1.22), '细胞壁', green, -1);
   }
   const membrane = shell(0.935, plain(0xc6ef57, 0.55), 0.08);
+  membrane.userData.tool = '细胞膜';
   if (on[2]) label(membrane, V(-1.87, -0.94, 1.2), '细胞膜', lime, -1);
   box(m, 3.68, 2.89, 2.21, plain(0xd0f84c, 0.13), V());
   const vac = group(m, V(0.23 + 0.43 * k, 0.02 + 0.84 * k, 0.06 + 1.23 * k));
+  vac.userData.tool = '中央液泡';
   vac.scale.setScalar(size * 0.01);
   box(vac, 2.62, 2.27, 1.72, mat(0x25c9f5, { transparent: true, opacity: 0.68, roughness: 0.17 }), V(), 0.62);
   const nuc = group(m, V(-1.32 - 0.31 * k, 0.08 + 0.61 * k, 0.48 + 0.92 * k));
+  nuc.userData.tool = '细胞核';
   ball(nuc, 0.47, mat(0x9363db, { transparent: true, opacity: 0.63 }), V());
   ball(nuc, 0.24, 0x653fb7, V(0.03, 0.08, 0.08));
   if (on[2]) {
@@ -131,6 +135,7 @@ function plant(g, [size, sep], on) {
       p.multiplyScalar(1 + k * 0.32);
       p.z += k * 0.75;
       const chl = group(m, p);
+      chl.userData.tool = '叶绿体';
       chl.rotation.z = a + Math.PI / 2;
       oval(chl, V(), 0.355, 0.17, 0.18, dark);
       for (let j = -1; j <= 1; j++) oval(chl, V(0.155 * j, 0, 0.153), 0.046, 0.078, 0.021, lime);

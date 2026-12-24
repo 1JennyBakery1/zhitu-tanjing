@@ -38,7 +38,7 @@ function coords(g, [lon, lat, step], on, ctx) {
   const m = group(g),
     earth = group(m);
   earth.rotation.y = -(90 + lon) * rad;
-  ball(earth, 2.14, globe(ctx.world), V(), 100);
+  ball(earth, 2.14, globe(ctx.world), V(), 100).userData.tool = 'globe';
   const point = (x, y, r = 2.16) =>
     V(
       r * Math.cos(y * rad) * Math.cos(x * rad),
@@ -80,7 +80,7 @@ function interior(g, [depth, cut], on, ctx) {
   const surface = new T.SphereGeometry(r, 128, 72, Math.PI - phi, span);
   const uv = surface.attributes.uv;
   for (let i = 0; i < uv.count; i++) {
-    uv.setX(i, 0.5 + (uv.getX(i) - 0.5) * span / tau);
+    uv.setX(i, 0.5 + ((uv.getX(i) - 0.5) * span) / tau);
   }
   mesh(m, surface, on[0] ? globe(ctx.world) : mat(0x36a4da));
   const layers = [

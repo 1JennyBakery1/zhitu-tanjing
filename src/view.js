@@ -1,3 +1,4 @@
+import { direct, structures } from './direct.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { V, builders, dispose } from './models.js';
@@ -13,7 +14,7 @@ export function studio(scene) {
     scene.add(k);
   }
 }
-export function viewport(el, assets, onRender, beforeChange) {
+export function viewport(el, assets, onRender, beforeChange, events) {
   const renderer = new T.WebGLRenderer({
     alpha: true,
     antialias: true,
@@ -28,6 +29,7 @@ export function viewport(el, assets, onRender, beforeChange) {
     scene = new T.Scene(),
     model = new T.Group();
   scene.add(model);
+  const hands = direct({ el, canvas, camera, model, ...events });
   let ready,
     world = null,
     dirty = true;
@@ -47,7 +49,8 @@ export function viewport(el, assets, onRender, beforeChange) {
     world.colorSpace = T.SRGBColorSpace;
     world.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
-  const mounted = () => !el.closest('.browsing') && !document.hidden;
+  const mounted = () =>
+    !el.closest('.browsing') && !document.hidden && !document.querySelector('dialog[open] .sequence');
   let tween,
     active = false,
     wheelEnd,
@@ -221,7 +224,12 @@ export function viewport(el, assets, onRender, beforeChange) {
     model.traverse((obj) => {
       let spec = obj.userData.label;
       if (!spec) return;
-      let e = document.createElement('span');
+      const readable = sceneDef.subject === '生物' && Object.hasOwn(structures, spec.name);
+      let e = document.createElement(readable ? 'button' : 'span');
+      if (readable) {
+        e.title = '查看' + spec.name + '的作用';
+        e.onclick = () => events.describe(spec.name);
+      }
       e.className = 'pin' + (spec.dir === 0 ? ' face' : '');
       e.textContent = spec.name;
       e.style.setProperty('--dot', '#' + spec.color.toString(16).padStart(6, '0'));
@@ -314,10 +322,10 @@ export function viewport(el, assets, onRender, beforeChange) {
     prev = now;
     if (!sceneDef || !w || !h || !mounted()) return;
     if (rebuild) make();
-    ctrl.autoRotate = !!state.spin && !active && !tween;
+    ctrl.autoRotate = !!state.spin && !active && !tween && !hands.active;
     if (tween) tween(now);
     else ctrl.update(dt);
-    if (state.playing) {
+    if (state.playing && !hands.active) {
       state.time += dt * state.rate;
       dirty = true;
     }
@@ -329,11 +337,15 @@ export function viewport(el, assets, onRender, beforeChange) {
     drawLabels();
     onRender(now);
   }
+  canvas.addEventListener('webglcontextrestored', () => {
+    dirty = true;
+  });
   renderer.setAnimationLoop(draw);
   return {
     load(def, s) {
       sceneDef = def;
       state = s;
+      hands.reset(def, s);
       size();
       view(s.camera || def.view, s.zoom || 1, s.target, false);
       make();

@@ -64,6 +64,7 @@ function section(g, [a, b], on) {
     }
   }
   const plane = mesh(m, new T.PlaneGeometry(4.95, 4.95), plain(0x32c8db, 0.16), V(0, y, 0));
+  plane.userData = { tool: 'section', radius: R };
   plane.rotation.x = -Math.PI / 2;
   if (r > 0) {
     horizontal(m, 0, y, r, plain(gold, 0.61));

@@ -425,6 +425,7 @@ export function terrain(g, [step, height, offset], on, ctx) {
 export function cell(g, [cut, sep, nuclear], on, ctx) {
   const cell = group(g),
     body = group(cell);
+  body.userData.tool = '细胞膜';
   body.rotation.y = (90 + cut / 2) * rad;
   body.scale.set(1.07, 0.94, 1.01);
   const r = 2.18,
@@ -458,6 +459,7 @@ export function cell(g, [cut, sep, nuclear], on, ctx) {
   }
   const scale = 1 + sep * 0.005;
   const core = group(cell, V(-0.31 * scale, 0.13, 0.24 + sep * 0.008));
+  core.userData.tool = '细胞核';
   core.scale.setScalar(nuclear);
   ball(
     core,
@@ -488,6 +490,7 @@ export function cell(g, [cut, sep, nuclear], on, ctx) {
       [5, [1.42, -0.22, -0.64]],
     ]) {
       const mito = group(cell, V(...p).multiplyScalar(scale));
+      mito.userData.tool = '线粒体';
       mito.rotation.z = i * 0.68 + 0.9;
       mito.rotation.x = i * 0.41;
       const bean = series(30, (t) => V((t - 0.5) * 0.68, 0.11 * Math.sin(t * Math.PI), 0));
@@ -504,6 +507,7 @@ export function cell(g, [cut, sep, nuclear], on, ctx) {
       if (on[2] && i === 1) label(mito, V(), '线粒体', orange, 1, -15);
     }
     const er = group(cell, V(-0.23, -0.02, -0.15).multiplyScalar(scale));
+    er.userData.tool = '内质网';
     for (let j = 0; j < 5; j++)
       tube(
         er,
@@ -520,6 +524,7 @@ export function cell(g, [cut, sep, nuclear], on, ctx) {
       );
     if (on[2]) label(er, V(-1.05, 0.7, -0.42), '内质网', blue, -1, -12);
     const golgi = group(cell, V(0.93, -0.43, 0.78).multiplyScalar(scale));
+    golgi.userData.tool = '高尔基体';
     golgi.rotation.z = 0.45;
     for (let j = 0; j < 5; j++)
       tube(

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/curriculum.mjs && node tools/check.mjs && node tools/features.mjs",
+    "test": "node tools/curriculum.mjs && node tools/check.mjs && node tools/features.mjs && node tools/course.mjs && node tools/direct.mjs",
     "examples": "node tools/examples.mjs",
     "thumbs": "node tools/thumbs.mjs",
     "verify": "npm run build && npm test && npm run examples && node tools/manifest.mjs"
@@ -17,5 +17,5 @@
     "playwright-core": "1.66.1",
     "prettier": "3.10.3"
   },
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

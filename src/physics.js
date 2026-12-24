@@ -97,6 +97,7 @@ function lever(g, [a, b, c], on) {
     [a * 0.5, b, blue],
   ]) {
     const pivot = group(beam, V(x, 0, 0));
+    pivot.userData.tool = x < 0 ? 'left' : 'right';
     weights.push(pivot);
     rod(pivot, V(), V(0, -0.64, 0), 0.025, ink);
     const h = 0.13 * f;

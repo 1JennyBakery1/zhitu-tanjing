@@ -53,7 +53,7 @@ try {
   assert.equal(await count(), 6);
   await group('all');
   assert.equal(await count(), 24);
-  pass('本版新增筛选、四科各 6 个模板和完整教具库通过');
+  pass('近期新增筛选、四科各 6 个模板和完整教具库通过');
   await p.emulateMedia({ colorScheme: 'dark' });
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await pref('light');

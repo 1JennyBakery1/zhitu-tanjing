@@ -1,3 +1,7 @@
+import { structures } from './direct.js';
+import { sampleCourse, sampleIds } from './samples.js';
+import { arrange } from './arrange.js';
+import { backupType, decodeCourses, exampleFrame, maxBytes } from './course.js';
 import { shelf } from './gallery.js';
 import { lessons } from './lessons.js';
 import { scenes, stats, latitude } from './catalog.js';
@@ -77,14 +81,15 @@ app.innerHTML = `<div class="aurora" aria-hidden="true"><div></div><div></div><d
 <label class="search">${icon('search')}<input type="search" autocomplete="off" placeholder="搜索教具或知识点" aria-label="搜索教具或知识点"></label>
 <div class="filter">${['全部', '数学', '物理', '生物', '地理'].map((d) => `<button data-sub="${d}" aria-pressed="${d === '全部'}">${d}</button>`).join('')}</div>
 <div id="list"></div><footer class="inventory"></footer></aside>
-<section class="work"><div class="headline"><div class="mobtools">${btn('openlib', 'menu', '展开教具库', '', 'glass')}${btn('opentune', 'tune', '展开参数面板', '', 'glass')}</div><div class="heading"><div class="kicker"></div><h2></h2><button class="question" data-act="answer"></button><div class="stepbar" hidden><button data-act="prevStep" aria-label="上一步">${icon('arrow')}</button><strong></strong><button data-act="nextStep" aria-label="下一步">${icon('arrow')}</button><button data-act="endStep" aria-label="结束分步演示">${icon('close')}</button></div></div></div>
+<section class="work"><div class="headline"><div class="mobtools">${btn('openlib', 'menu', '展开教具库', '', 'glass')}${btn('opentune', 'tune', '展开参数面板', '', 'glass')}</div><div class="heading"><div class="kicker"></div><h2></h2><button class="question" data-act="answer"></button><div class="stepbar" hidden><button data-act="prevStep" aria-label="上一步">${icon('arrow')}</button><button data-act="steps" class="step-count" aria-label="查看步骤目录"><strong></strong></button><button data-act="nextStep" aria-label="下一步">${icon('arrow')}</button><button data-act="endStep" aria-label="结束分步演示">${icon('close')}</button></div></div></div>
 <div class="stage"><div class="labels"></div></div>
 <div class="lower"><div class="readings glass" aria-live="off"></div><div class="controls glass">${btn('play', 'play', '播放演示', '', 'play')}<div class="speed"><select aria-label="演示速度">${[0.25, 0.5, 1, 1.5, 2, 3].map((x) => `<option value="${x}">${x}×</option>`).join('')}</select></div>${btn('restart', 'reset', '从头演示')}<i></i>${btn('out', 'minus', '缩小')}${btn('in', 'plus', '放大')}${btn('home', 'home', '复位视角')}${btn('views', 'eye', '切换视角')}${btn('spin', 'spin', '自动旋转视角')}<i></i>${btn('fullscreen2', 'max', '全屏切换')}</div>
 <div class="tip">${icon('hand')}拖动旋转　·　双击聚焦　·　滚轮缩放　·　空格播放</div></div>
 </section>
 <aside class="inspector glass" aria-label="参数面板"><div class="section-head"><h2>${icon('tune')}参数调节</h2>${btn('params', 'reset', '恢复默认设置', '重置', 'subtle')}${btn('closetune', 'panel', '收起参数面板')}</div>
+<button class="arrange-entry editor" data-act="arrange">${icon('layers')}编排步骤<span></span>${icon('arrow')}</button>
 <div class="scroll"><div class="presets"></div><div class="sliders"></div><div class="divider"></div><h3>${icon('layers')}显示选项</h3><div class="layers"></div><button class="freeze" data-act="freeze"></button>
-<div class="teacher"><button data-act="guide">${icon('spark')}分步示例${icon('arrow')}</button><button data-act="notes">${icon('book')}模型说明${icon('arrow')}</button></div></div>
+<div class="teacher"><button hidden data-act="mySteps">${icon('play')}我的步骤${icon('arrow')}</button><button data-act="guide">${icon('spark')}分步示例${icon('arrow')}</button><button data-act="notes">${icon('book')}模型说明${icon('arrow')}</button></div></div>
 </aside></main>
 <dialog id="dialog" class="glass"><div class="section-head"><h2></h2>${btn('close', 'close', '关闭')}</div><div id="content"></div></dialog><div class="toast" role="status"></div>`;
 const compact = matchMedia('(max-width:648px)');
@@ -191,30 +196,25 @@ function inputUI() {
     b.setAttribute('aria-pressed', Number(b.dataset.preset) === s.values[0]),
   );
 }
-function checkpoint(index) {
-  const points = lessons[current.id];
-  if (index < 0 || index >= points.length) return;
+function checkpoint(index, custom = s.custom) {
+  const points = custom ? s.plan : lessons[current.id];
+  if (!points[index]) return;
   remember();
-  const [, values, opts = {}] = points[index];
-  const frozen = opts.compare == null ? null : stats(current.id, points[opts.compare][1], 0);
-  load(current.id, {
-    step: index,
-    values,
-    layers: opts.layers || [true, true, true],
-    camera: opts.view || current.view,
-    zoom: opts.zoom || 1,
-    playing: !!opts.play,
-    frozen,
-    rate: s.rate,
-  });
+  const frame = custom ? points[index].frame : exampleFrame(current.id, index, s.rate);
+  load(current.id, { ...frame, plan: s.plan, uid: s.saved, step: index, custom });
 }
 function stepUI() {
-  const step = s.step;
-  const active = Number.isInteger(step);
-  const guide = lessons[current.id];
+  const step = s.step,
+    active = Number.isInteger(step),
+    guide = s.custom ? s.plan : lessons[current.id];
   $('.stepbar').hidden = !active;
   $('.kicker').hidden = active;
-  $('.question span').textContent = active ? guide[step][0] : current.question;
+  act('mySteps').hidden = !s.plan.length;
+  act('arrange').querySelector('span').textContent = s.plan.length ? `${s.plan.length} 步` : '记录当前画面';
+  const question = active ? (s.custom ? guide[step].prompt : guide[step][0]) : current.question;
+  $('.question span').textContent = question;
+  $('.question').title = question;
+  $('.question').classList.toggle('with-hint', s.custom && !!guide[step].hint);
   if (active) {
     $('.stepbar strong').textContent = `${step + 1} / ${guide.length}`;
     act('prevStep').disabled = step === 0;
@@ -316,6 +316,8 @@ function travel(from, to) {
 function snapshot() {
   return {
     version: VERSION,
+    plan: s.plan,
+    custom: s.custom,
     step: s.step,
     frozen: s.frozen,
     id: current.id,
@@ -338,6 +340,8 @@ function load(id, restore) {
     time: 0,
     rate: 1,
     playing: false,
+    plan: [],
+    custom: false,
     ...restore,
     dark: mode,
   };
@@ -366,6 +370,31 @@ function startView() {
       media,
       () => readings(),
       () => remember(),
+      {
+        edit(index, value, key) {
+          const [, lo, hi] = current.controls[index];
+          change(index, Math.min(hi, Math.max(lo, value)), key);
+        },
+        describe(name) {
+          modal(
+            name,
+            `<h3>${current.title}</h3><p>${structures[name]}</p><button class="primary" data-act="close">继续观察</button>`,
+          );
+        },
+        force(index) {
+          modal(
+            current.controls[index][0],
+            `<p>每个钩码对应 1 N。选择拉力，观察两侧力矩的变化。</p><div class="forces">${[1, 2, 3, 4, 5, 6].map((v) => `<button aria-pressed="${s.values[index] === v}" data-force="${v}">${v} N</button>`).join('')}</div>`,
+          );
+          all('[data-force]').forEach(
+            (button) =>
+              (button.onclick = () => {
+                change(index, Number(button.dataset.force));
+                dialog.close();
+              }),
+          );
+        },
+      },
     );
   } catch (e) {
     $('.stage').innerHTML =
@@ -400,7 +429,12 @@ function libraryHome(route = true) {
 }
 function route() {
   const id = location.hash.slice(1);
-  if (scenes.some((d) => d.id === id)) select(id, drafts[id] || gallery.last(id), false);
+  if (id.startsWith('sample-') && sampleIds.includes(id.slice(7))) {
+    const sample = id.slice(7);
+    select(sample, sampleCourse(sample), false);
+    // Subsequent refreshes resume edits instead of reloading the stock lesson.
+    history.replaceState({ id: sample }, '', '#' + sample);
+  } else if (scenes.some((d) => d.id === id)) select(id, drafts[id] || gallery.last(id), false);
   else libraryHome(false);
 }
 function change(i, value, key = null) {
@@ -439,13 +473,13 @@ function modal(head, body) {
 function saveDialog() {
   modal(
     '保存到我的课件',
-    `<form id="savename"><label>课件名称<input autofocus required maxlength="42" value="${current.title} · ${saves.length + 1}" autocomplete="off"></label><p>在本机浏览器中保留参数、标注、播放位置和视角。换电脑上课请导出 HTML。</p><button class="primary">保存课件</button></form>`,
+    `<form id="savename"><label>课件名称<input autofocus required maxlength="42" value="${current.title} · ${saves.length + 1}" autocomplete="off"></label><p>在本机浏览器中另存当前画面${s.plan.length ? `和 ${s.plan.length} 个自编步骤` : ''}。换电脑上课请导出 HTML。</p><button class="primary">保存课件</button></form>`,
   );
   $('#savename').onsubmit = (e) => {
     e.preventDefault();
     const name = $('#savename input').value.trim();
     if (!name) return;
-    let v = { ...snapshot(), name, uid: Date.now() };
+    let v = { ...snapshot(), name, uid: nextUid() };
     if (!store('saves', [v, ...saves])) {
       toast('当前浏览器无法保存，请导出 HTML');
       dialog.close();
@@ -482,8 +516,10 @@ async function image() {
     act('png').disabled = false;
   }
 }
-function download() {
-  const snapshotData = snapshot(),
+function download(whole = false) {
+  const snapshotData = whole
+      ? { ...snapshot(), ...s.plan[0].frame, step: 0, custom: true }
+      : { ...snapshot(), plan: [], custom: false, step: s.custom ? undefined : s.step },
     assets = {
       apple: media.apple,
       thumbs: {},
@@ -504,7 +540,7 @@ function download() {
     '</body></html>';
   saveFile(
     new Blob([doc], { type: 'text/html;charset=UTF-8' }),
-    `知途探境-${current.title}-v${VERSION}.html`,
+    `知途探境-${current.title}${whole ? '-整课' : ''}-v${VERSION}.html`,
   );
   toast('已生成可离线打开的互动课件');
 }
@@ -528,7 +564,111 @@ async function full() {
     toast('可使用浏览器全屏快捷键 F11');
   }
 }
+function nextUid() {
+  return saves.reduce((uid, v) => (Number.isSafeInteger(v.uid) ? Math.max(uid, v.uid + 1) : uid), Date.now());
+}
+async function importFile(file) {
+  if (!file) return;
+  try {
+    if (file.size > maxBytes) throw Error('文件超过 12 MB，请选择本应用的课件备份或单课 HTML。');
+    const { additions, skipped } = decodeCourses(await file.text(), file.name, saves);
+    if (!additions.length) {
+      modal('没有新课件', `<p>已跳过 ${skipped} 份重复课件。本机内容保持不变。</p>`);
+      return;
+    }
+    modal(
+      '导入课件',
+      `<p>将新增 ${additions.length} 份课件，跳过 ${skipped} 份重复内容。已保存的同名课件会保留。</p>
+   <ul class="import-list">${additions
+     .slice(0, 20)
+     .map(
+       (v) =>
+         `<li>${encode(v.name)}<small>${defFor(v.id).title}${v.plan.length ? ` · ${v.plan.length} 步` : ''}</small></li>`,
+     )
+     .join('')}${additions.length > 20 ? `<li>另有 ${additions.length - 20} 份课件</li>` : ''}</ul>
+   <div class="plan-buttons"><button data-act="close">取消</button><button id="confirm-import" class="primary">确认导入</button></div>`,
+    );
+    $('#confirm-import').onclick = () => {
+      const first = nextUid();
+      const next = [...additions.map((v, i) => ({ ...v, uid: first + i, version: VERSION })), ...saves];
+      if (!store('saves', next))
+        return modal('无法保存', `<p>请检查浏览器是否允许本地存储以及剩余空间。本机课件没有改动。</p>`);
+      saves = next;
+      dialog.close();
+      gallery.showMine();
+      renderLibrary();
+      toast(`已导入 ${additions.length} 份课件`);
+    };
+  } catch (e) {
+    modal(
+      '无法导入',
+      `<p>${e instanceof SyntaxError ? '文件内容无效，请选择完整的课件备份或单课 HTML。' : encode(e.message)}</p>`,
+    );
+  }
+}
 const actions = {
+  samples() {
+    modal(
+      '四科示范课',
+      `<div class="lesson-list sample-list">${sampleIds
+        .map((id) => {
+          const d = defFor(id);
+          return `<button data-sample="${id}"><img alt="" src="${media.thumbs[id]}"><span><small>${d.subject} · ${d.level} · 4 步</small>${d.title}</span>${icon('arrow')}</button>`;
+        })
+        .join(
+          '',
+        )}</div><p>选一节开始试讲，点击问题展开提示。用「编排步骤」改写示范课，保存到「我的课件」。</p>`,
+    );
+  },
+  backup() {
+    if (!saves.length) return;
+    const backup = { type: backupType, schema: 1, version: VERSION, courses: saves };
+    saveFile(
+      new Blob([JSON.stringify(backup)], { type: 'application/json' }),
+      `知途探境-课件备份-${new Date().toLocaleDateString('sv-SE')}.json`,
+    );
+    toast(`已备份全部 ${saves.length} 份已保存课件`);
+  },
+  restore() {
+    const input = $('#course-file');
+    input.value = '';
+    input.onchange = () => importFile(input.files[0]);
+    input.click();
+  },
+  arrange() {
+    arrange({
+      def: current,
+      plan: s.plan,
+      active: s.custom ? s.step : undefined,
+      current: snapshot(),
+      encode,
+      modal,
+      dialog,
+      commit(plan, selected) {
+        const added = plan.length === s.plan.length + 1;
+        remember();
+        s.plan = plan;
+        s.custom = Number.isInteger(selected);
+        s.step = selected;
+        stepUI();
+        keep();
+        if (added) toast(`已记录第 ${plan.length} 步，可调节模型后继续添加`);
+      },
+      preview: (i) => checkpoint(i, true),
+      exportAll: () => download(true),
+      save: saveDialog,
+    });
+  },
+  steps() {
+    if (s.custom) actions.mySteps();
+    else actions.guide();
+  },
+  mySteps() {
+    modal(
+      '我的步骤 · ' + current.title,
+      `<div class="lesson-list custom-list">${s.plan.map((item, i) => `<button data-my-step="${i}" aria-current="${s.custom && s.step === i ? 'step' : 'false'}"><b>${i + 1}</b><span>${encode(item.prompt)}</span>${icon('arrow')}</button>`).join('')}</div><p>选择一步继续演示，点画面上方的问题查看提示。</p>`,
+    );
+  },
   shelf: libraryHome,
   png: image,
   undo: () => travel(past, future),
@@ -554,6 +694,7 @@ const actions = {
   endStep() {
     remember();
     s.step = undefined;
+    s.custom = false;
     stepUI();
   },
   freeze() {
@@ -566,7 +707,21 @@ const actions = {
   theme() {
     setTheme(mode ? 'light' : 'dark');
   },
-  export: download,
+  export() {
+    if (!s.plan.length) return download();
+    modal(
+      '导出离线 HTML',
+      `<p>整课将从第 1 步开始，包含全部 ${s.plan.length} 个步骤和提示。只导出当前画面时，不会带上自编的问题和提示。</p><div class="plan-buttons"><button data-single>仅当前画面</button><button data-whole class="primary">导出整课</button></div>`,
+    );
+    $('[data-single]').onclick = () => {
+      dialog.close();
+      download();
+    };
+    $('[data-whole]').onclick = () => {
+      dialog.close();
+      download(true);
+    };
+  },
   save: saveDialog,
   present,
   fullscreen: full,
@@ -608,7 +763,7 @@ const actions = {
       syncLayout();
     } else {
       const oldTab = tab;
-      load(current.id);
+      load(current.id, { plan: s.plan, uid: s.saved });
       tab = oldTab;
       syncLayout();
     }
@@ -624,6 +779,14 @@ const actions = {
     );
   },
   answer() {
+    if (s.custom) {
+      const { prompt, hint } = s.plan[s.step];
+      modal(
+        `第 ${s.step + 1} 步 · ${current.title}`,
+        `<h3 class="prompt-full">${encode(prompt)}</h3>${hint ? `<details class="hint"><summary>展开提示</summary><p>${encode(hint)}</p></details>` : ''}<button data-act="mySteps" class="guide-link">${icon('layers')}查看全部步骤</button>`,
+      );
+      return;
+    }
     modal(
       '课堂探究',
       `<h3>${current.question}</h3><p>调节「${current.controls[0][0]}」，比较不同设置下的变化。</p><button class="guide-link" data-step="0">${icon('spark')}从第一步开始演示</button><details><summary>查看参考答案</summary><p>${current.answer}</p></details>`,
@@ -635,7 +798,7 @@ const actions = {
   help() {
     modal(
       title,
-      `<p>v${VERSION}　·　离线互动教具</p>${initial ? '' : '<h3>备课</h3><p>点「本版新增」查看新教具，也可以按学科、学段或关键词查找。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p>'}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」开始讲授，用左右方向键切换步骤。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
+      `<p>v${VERSION}　·　离线互动教具</p>${initial ? '' : '<h3>备课</h3><p>点「四科示范课」试讲可改编的四步课件，点「近期新增」查看新教具，也可以按学科、学段或关键词查找。选中学科后点「设为默认」，下次打开优先显示该学科。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p><h3>自编课件</h3><p>点「编排步骤」，记录画面或沿用三步示例。每个教具可编排 24 步。「保存」会保留一份本机副本。「导出整课」会把全部步骤和提示写入一个离线 HTML。回到首页「我的课件」，可备份全部已保存课件，或导入 JSON 和单课 HTML。备份不含收藏和最近使用记录。</p>'}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。带手形按钮的教具可以切换操作方式。试试上下拖动球的截面、拖动右钩码或点地球选位置。生物教具可点标注查看结构卡片。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」或「我的步骤」开始讲授，用左右方向键切换步骤，点步数跳转。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
     );
   },
 };
@@ -654,6 +817,9 @@ app.addEventListener('click', (e) => {
   else if (d.act) {
     actions[d.act]?.();
     if (e.detail > 0) b.blur();
+  } else if (d.sample) {
+    dialog.close();
+    select(d.sample, sampleCourse(d.sample));
   } else if (d.sub) {
     subject = d.sub;
     renderLibrary();
@@ -664,7 +830,10 @@ app.addEventListener('click', (e) => {
     renderLibrary();
   } else if (d.step != null) {
     dialog.close();
-    checkpoint(+d.step);
+    checkpoint(+d.step, false);
+  } else if (d.myStep != null) {
+    dialog.close();
+    checkpoint(+d.myStep, true);
   } else if (d.id) select(d.id);
   else if (d.saved != null) {
     let v = saves[+d.saved];
