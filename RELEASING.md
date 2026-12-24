@@ -19,5 +19,6 @@
 
 | 日期 | 标签 | 应用提交 | 验收 | 备份 |
 | --- | --- | --- | --- | --- |
+| 2026-12-24 | [v0.4.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.4.0) | `6e8511e` | Windows 桌面 Chrome 159，在线版和重新下载的离线版均通过 24 个教具、72 个基础步骤、四科示范课入口、步骤改编、整课导出、备份与导入复测。逐课验证公开示例和解压后的教师包，另核对 40 份旧版示例的数据导入。触控与 WebGL 上下文恢复使用浏览器模拟，未实测教室触控一体机。 | [v0.3.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.3.0) |
 | 2026-12-24 | [v0.3.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.3.0) | `864a816` | Windows 桌面 Chrome 159，在线版与公开下载的离线版均通过 24 个教具、72 步演示、主题切换、滑块调参和 HTML 导出复测。公开示例与教师包解压后的 24 节单课逐一验证。未实测教室触控一体机。 | [v0.2.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.2.0) |
 | 2026-12-24 | [v0.2.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.2.0) | `338c5fb` | Windows 桌面 Chrome 159，线上与重新下载的离线版均通过 8 个教具、24 步演示、明暗切换、调参和单课导出复测。未实测教室触控一体机。 | 首次公开发布，保留 `v0.1.0` 历史标签 |
