@@ -33,9 +33,9 @@ try {
   assert.equal(stats('swing', [1, 9.8, 7], 0)[1][1], '2.01 s');
   assert.equal(stats('cube', [90, 4])[2][1], '64 cm³');
   pass('数值检查通过');
-  assert.equal(await p.locator('.entry').count(), 8);
+  assert.equal(await p.locator('.entry').count(), scenes.length);
   await p.locator('[data-sub="生物"]').click();
-  assert.equal(await p.locator('.entry').count(), 2);
+  assert.equal(await p.locator('.entry').count(), 6);
   await p.fill('.search input', '配对');
   assert.equal(await p.locator('.entry').count(), 1);
   await p.fill('.search input', '');

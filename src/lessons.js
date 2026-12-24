@@ -1,5 +1,7 @@
 // Each checkpoint changes the scene itself. Teacher can still adjust individual values in place.
+import { additions } from './extensions.js';
 export const lessons = {
+  ...Object.fromEntries(additions.map((d) => [d.id, d.steps])),
   earth: [
     ['夏至的北纬 40°，白昼有多长？', [90, 23.5, 40]],
     ['切换到冬至，白昼缩短了几小时？', [270, 23.5, 40], { compare: 0 }],

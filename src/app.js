@@ -100,8 +100,7 @@ function syncLayout() {
   app.classList.toggle('showleft', tab === 'left');
   app.classList.toggle('showright', tab === 'right');
   const display = initial ? (tab === 'right' ? '收起参数' : '调整参数') : focus ? '退出演示' : '课堂演示';
-  act('present').innerHTML =
-    icon(initial ? 'tune' : focus ? 'back' : 'present') + `<span>${display}</span>`;
+  act('present').innerHTML = icon(initial ? 'tune' : focus ? 'back' : 'present') + `<span>${display}</span>`;
   act('present').title = display;
   act('present').setAttribute('aria-label', display);
 }
@@ -143,12 +142,17 @@ function toast(text) {
 }
 function renderLibrary() {
   if (initial || !s) return;
-  const query = $('.search input').value.trim().toLowerCase();
+  const query = $('.search input').value.trim().toLowerCase().split(/\s+/);
   const records = (savedOnly ? saves.map((v, i) => ({ ...v, pos: i })) : scenes).filter((v) => {
     const d = defFor(v.id);
     return (
       (subject === '全部' || subject === d.subject) &&
-      [d.title, d.subject, d.hint, d.level, v.name].join(' ').toLowerCase().includes(query)
+      query.every((term) =>
+        [d.title, d.subject, d.hint, d.level, v.name, d.cover, ...d.controls.map((c) => c[0]), ...d.layers]
+          .join(' ')
+          .toLowerCase()
+          .includes(term),
+      )
     );
   });
   $('#list').innerHTML =
@@ -162,9 +166,7 @@ function renderLibrary() {
     `<p class="empty">${savedOnly && !saves.length ? '调好参数后，点顶部的「保存」即可保存这节课。' : '没有找到匹配的教具'}</p>`;
   $('.inventory').innerHTML =
     `<span>${records.length} 个${savedOnly ? '教具' : '模板'}</span><span>${savedOnly ? '本机保存' : '离线可用'}</span>`;
-  all('[data-tab]').forEach((b) =>
-    b.setAttribute('aria-pressed', (b.dataset.tab === 'mine') === savedOnly),
-  );
+  all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.tab === 'mine') === savedOnly));
   all('[data-sub]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.sub === subject));
 }
 function format(i, v) {
@@ -346,6 +348,7 @@ function load(id, restore) {
   syncLayout();
   panel();
   renderLibrary();
+  $('#list .chosen')?.scrollIntoView({ block: 'nearest' });
   view?.load(current, s);
   document.title = (initial ? current.title + ' · ' : '') + title;
 }
@@ -409,7 +412,7 @@ function change(i, value, key = null) {
     s.time = 0;
     playUI();
   }
-  if (['swing', 'throw'].includes(current.id)) s.time = 0;
+  if (['swing', 'throw', 'spring', 'lungs', 'moon', 'lever'].includes(current.id)) s.time = 0;
   inputUI();
   readings(true);
   view?.refresh();
@@ -481,7 +484,11 @@ async function image() {
 }
 function download() {
   const snapshotData = snapshot(),
-    assets = { apple: media.apple, thumbs: {}, earth: current.id === 'earth' ? media.earth : null };
+    assets = {
+      apple: media.apple,
+      thumbs: {},
+      earth: current.id === 'earth' || current.globe ? media.earth : null,
+    };
   const head = document.head.cloneNode(true);
   head.querySelector('title').textContent = current.title + ' · ' + title;
   const json = (name, data) =>
@@ -628,7 +635,7 @@ const actions = {
   help() {
     modal(
       title,
-      `<p>v${VERSION}　·　离线互动教具</p>${initial ? '' : '<h3>备课</h3><p>按学科、学段或关键词找到教具。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p>'}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」开始讲授，用左右方向键切换步骤。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
+      `<p>v${VERSION}　·　离线互动教具</p>${initial ? '' : '<h3>备课</h3><p>点「本版新增」查看新教具，也可以按学科、学段或关键词查找。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p>'}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」开始讲授，用左右方向键切换步骤。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
     );
   },
 };

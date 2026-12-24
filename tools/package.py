@@ -2,6 +2,8 @@ from pathlib import Path
 from zipfile import ZipFile,ZIP_DEFLATED
 from hashlib import sha256
 from json import loads
+import subprocess
+count=int(subprocess.check_output(['node','--input-type=module','-e',"import { scenes } from './src/catalog.js'; console.log(scenes.length)"]))
 p=Path.cwd();d=p/'dist';ver=loads((p/'package.json').read_text('utf8'))['version'];stem='知途探境 · 3D 互动 v'+ver
 for line in (d/'SHA256.txt').read_text('utf8').splitlines():
  checksum,f=line.split('  ',1);assert sha256((d/f).read_bytes()).hexdigest()==checksum
@@ -12,5 +14,5 @@ for name,folder,files in [('教师包',d,[f for f in d.rglob('*') if f.is_file()
   for f in files: z.write(f,(stem+'/'+str(f.relative_to(folder))).replace('\\','/'))
  with ZipFile(path) as z:
   assert z.testzip() is None
-  if name=='教师包': assert len([n for n in z.namelist() if n.endswith('.html')])==9
+  if name=='教师包': assert len([n for n in z.namelist() if n.endswith('.html')])==1+count
   print(path.name, len(files), path.stat().st_size)

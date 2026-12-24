@@ -24,6 +24,7 @@ export function preview(assets) {
   scene.add(model);
   let frame, world;
   const globe = new T.TextureLoader().loadAsync(assets.earth).then((tex) => {
+    tex.userData.shared = true;
     tex.colorSpace = T.SRGBColorSpace;
     world = tex;
   });
@@ -34,7 +35,13 @@ export function preview(assets) {
   }
   function show(def, host, live = true) {
     stop();
-    const { view, values = def.controls.map((c) => c[4]), span, time = 0, target = 0 } = shots[def.id];
+    const {
+      view,
+      values = def.controls.map((c) => c[4]),
+      span,
+      time = 0,
+      target = 0,
+    } = shots[def.id] || { view: def.view, span: def.span * 0.88, ...def.shot };
     camera.top = span / 2;
     camera.bottom = -camera.top;
     camera.left = -span * 0.75;

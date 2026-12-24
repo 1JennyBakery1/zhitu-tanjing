@@ -262,12 +262,78 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--gap);
 }
+.results-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -0.4rem 0.1rem 1rem;
+  min-height: 2rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
 .result-count {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  font-weight: 540;
+}
+.results-bar .new-only {
+  display: inline-flex;
+  gap: 0.42rem;
+  align-items: center;
+  padding: 0.32rem 0.75rem;
+  border-radius: 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 540;
+  color: var(--accent);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  min-height: 2rem;
+}
+.new-only b {
+  font-size: 0.86em;
+  font-weight: 650;
+}
+.new-only .icon {
+  width: 1rem;
+  height: 1rem;
+}
+.new-only[aria-pressed='true'] {
+  background: #1072ed;
+  color: white;
+  box-shadow: 0 3px 12px #007bff33;
+}
+.new-only[hidden] {
+  display: none;
+}
+.tile:is([data-tile='section'], [data-tile='lever'], [data-tile='shadow'], [data-tile='volume']) {
+  --wash: 255, 203, 149;
+  --halo: 218, 130, 60;
+}
+.tile:is([data-tile='flower'], [data-tile='lungs'], [data-tile='interior']) {
+  --wash: 255, 175, 199;
+  --halo: 202, 86, 151;
+}
+.tile:is([data-tile='plant'], [data-tile='leaf'], [data-tile='prism'], [data-tile='float']) {
+  --wash: 115, 233, 205;
+  --halo: 26, 170, 132;
+}
+.tile:is([data-tile='moon'], [data-tile='pythagoras'], [data-tile='optics']) {
+  --wash: 181, 164, 255;
+  --halo: 123, 86, 214;
+}
+@media (min-width: 1081px) {
+  .shelf-tools {
+    margin: clamp(12px, 1.4vh, 24px) 0 1.25rem;
+  }
+  .results-bar {
+    margin-bottom: 0.8rem;
+  }
+  .cards .tile {
+    height: clamp(252px, min(23vw, 34.5vh), 397px);
+  }
+}
+@media (max-width: 775px) {
+  .results-bar {
+    margin: 0 0.1rem 0.8rem;
+  }
 }
 .tile {
   --wash: 118, 182, 255;

@@ -51,8 +51,12 @@ try {
   await p.mouse.move(1, 1);
   await p.waitForTimeout(400);
   await p.screenshot({ path: 'docs/暗黑.png' });
-  await p.click('[data-open=earth]');
-  await p.waitForFunction(()=>getComputedStyle(document.querySelector('.toast')).opacity==='0');
+  await p.click('[data-new]');
+  await p.mouse.move(1, 1);
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: 'docs/本版新增.png' });
+  await p.click('[data-open=interior]');
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('.toast')).opacity === '0');
   await p.mouse.move(1, 1);
   await p.waitForTimeout(560);
   await p.screenshot({ path: 'docs/工作台暗黑.png' });

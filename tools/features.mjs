@@ -42,7 +42,18 @@ p.on('request', (r) => {
   if (/^https?:/.test(r.url())) errors.push(r.url());
 });
 try {
-  assert.equal(await count(), 8);
+  assert.equal(await count(), scenes.length);
+  await p.click('[data-new]');
+  assert.equal(await count(), 16);
+  for (const subject of ['数学', '地理', '物理', '生物']) {
+    await p.click(`[data-subject=${subject}]`);
+    assert.equal(await count(), 4);
+  }
+  await p.click('[data-new]');
+  assert.equal(await count(), 6);
+  await group('all');
+  assert.equal(await count(), 24);
+  pass('本版新增筛选、四科各 6 个模板和完整教具库通过');
   await p.emulateMedia({ colorScheme: 'dark' });
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await pref('light');
@@ -69,13 +80,13 @@ try {
   pass('系统和手动主题切换、偏好记忆、单个悬停预览与减少动效通过');
   await p.click('[data-subject=地理]');
   await p.selectOption('.grades select', '初中');
-  assert.equal(await count(), 1);
+  assert.equal(await count(), scenes.filter((d) => d.subject === '地理' && d.level === '初中').length);
   await p.keyboard.press('/');
   await p.keyboard.type('DNA');
   assert.equal(await count(), 0);
   await p.click('[data-clear]');
-  assert.equal(await count(), 8);
-  await p.fill('.finder input', '物理 周期');
+  assert.equal(await count(), scenes.length);
+  await p.fill('.finder input', '物理 单摆 周期');
   assert.equal(await count(), 1);
   await p.click('[data-heart=swing]');
   await p.reload();
@@ -84,7 +95,7 @@ try {
   await p.click('[data-heart=swing]');
   assert.equal(await count(), 0);
   await p.click('[data-clear]');
-  assert.equal(await count(), 8);
+  assert.equal(await count(), scenes.length);
   pass('学段、学科、多关键词联查、收藏增删、空结果与清除筛选通过');
   // v0.1.0's storage shape had no spin and no camera target.
   await p.evaluate(() =>
@@ -232,7 +243,7 @@ try {
     });
     assert(!overlap, scene.id + ' label collision');
   }
-  pass('8 个教具的透明 PNG 内容、透明像素、长边 3000 像素、数值输入和默认标注互不重叠通过');
+  pass('24 个教具的透明 PNG 内容、透明像素、长边 3000 像素、数值输入和默认标注互不重叠通过');
   await act('shelf');
   await group('all');
   for (const [width, height] of [

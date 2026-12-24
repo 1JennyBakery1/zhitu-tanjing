@@ -43,6 +43,7 @@ export function viewport(el, assets, onRender, beforeChange) {
         () => resolve(),
       );
     });
+    world.userData.shared = true;
     world.colorSpace = T.SRGBColorSpace;
     world.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
@@ -355,7 +356,7 @@ export function viewport(el, assets, onRender, beforeChange) {
       return { camera: camera.position.toArray(), target: ctrl.target.toArray(), zoom: camera.zoom };
     },
     async png() {
-      if (sceneDef.id === 'earth' && !world.image) await ready;
+      if ((sceneDef.id === 'earth' || sceneDef.globe) && !world?.image) await ready;
       if (rebuild) make();
       tick(state.time, state.playing);
       const ratio = renderer.getPixelRatio(),
