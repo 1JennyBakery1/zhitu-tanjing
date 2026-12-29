@@ -33,11 +33,13 @@ try {
   assert.equal(stats('swing', [1, 9.8, 7], 0)[1][1], '2.01 s');
   assert.equal(stats('cube', [90, 4])[2][1], '64 cm³');
   pass('数值检查通过');
-  assert.equal(await p.locator('.entry').count(), scenes.length);
+  const expanded = (await p.locator('#curriculum').count()) > 0;
+  assert.equal(await p.locator('.entry').count(), scenes.length + (expanded ? 550 : 0));
   await p.locator('[data-sub="生物"]').click();
-  assert.equal(await p.locator('.entry').count(), 6);
+  assert.equal(await p.locator('.entry').count(), expanded ? 106 : 6);
   await p.fill('.search input', '配对');
-  assert.equal(await p.locator('.entry').count(), 1);
+  assert.equal(await p.locator('[data-id=dna]').count(), 1);
+  assert.equal(await p.locator('.entry:not([data-id^=seven-])').count(), 1);
   await p.fill('.search input', '');
   await p.locator('[data-sub="全部"]').click();
   await act(p, 'theme');

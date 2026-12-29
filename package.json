@@ -1,5 +1,5 @@
 {
-  "name": "zhitu-tanjing",
+  "name": "zhitu-ketang",
   "type": "module",
   "private": true,
   "scripts": {
@@ -7,7 +7,11 @@
     "test": "node tools/curriculum.mjs && node tools/check.mjs && node tools/features.mjs && node tools/course.mjs && node tools/direct.mjs",
     "examples": "node tools/examples.mjs",
     "thumbs": "node tools/thumbs.mjs",
-    "verify": "npm run build && npm test && npm run examples && node tools/manifest.mjs"
+    "verify": "npm run build && npm test && npm run test:seven && npm run examples && node tools/manifest.mjs",
+    "test:seven": "node tools/verify-curriculum.mjs",
+    "build:dev": "node tools/build.mjs --quick",
+    "test:public": "node tools/check-release.mjs",
+    "test:library": "node tools/check-library.mjs"
   },
   "dependencies": {
     "three": "0.188.0"
@@ -17,5 +21,5 @@
     "playwright-core": "1.66.1",
     "prettier": "3.10.3"
   },
-  "version": "0.4.0"
+  "version": "0.6.0"
 }

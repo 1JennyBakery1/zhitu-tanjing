@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-export async function browse() {
+export async function browse(entry = 'index.html') {
   mkdirSync('checks', { recursive: true });
   const executablePath = [
     process.env.CHROME_PATH,
@@ -35,7 +35,7 @@ export async function browse() {
       errors.push(m.text().slice(0, 400));
     }
   });
-  await p.goto(pathToFileURL('index.html').href);
+  await p.goto(pathToFileURL(entry).href, { timeout: 60000 });
   await p.waitForTimeout(450);
   return { b, p, errors };
 }

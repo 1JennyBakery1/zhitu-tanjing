@@ -43,11 +43,12 @@ try {
   await p.click('[data-subject=物理]');
   await p.click('[data-default]');
   await p.reload();
-  assert.equal(await p.locator('.tile').count(), 6);
+  const expanded = (await p.locator('#curriculum').count()) > 0;
+  assert.equal(await p.locator('.tile').count(), expanded ? 116 : 6);
   assert.equal(await p.getAttribute('[data-subject=物理]', 'aria-pressed'), 'true');
   await p.click('[data-default]');
   await p.reload();
-  assert.equal(await p.locator('.tile').count(), 24);
+  assert.equal(await p.locator('.tile').count(), expanded ? 574 : 24);
   await p.click('[data-open=lever]');
   await p.waitForTimeout(480);
   await p.click('.hands');

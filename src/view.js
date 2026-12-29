@@ -1,3 +1,4 @@
+import { mountCourse } from './course-scene.js';
 import { direct, structures } from './direct.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -14,12 +15,15 @@ export function studio(scene) {
     scene.add(k);
   }
 }
+export function createRenderer(powerPreference) {
+  const canvas = document.createElement('canvas');
+  const options = { alpha: true, antialias: true, powerPreference };
+  const context = canvas.getContext('webgl2', options);
+  if (!context) throw new Error('WebGL 2 unavailable');
+  return new T.WebGLRenderer({ ...options, canvas, context });
+}
 export function viewport(el, assets, onRender, beforeChange, events) {
-  const renderer = new T.WebGLRenderer({
-    alpha: true,
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
+  const renderer = createRenderer('high-performance');
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-label', '三维模型，可拖动旋转、滚轮缩放');
@@ -76,7 +80,12 @@ export function viewport(el, assets, onRender, beforeChange, events) {
   canvas.addEventListener(
     'pointermove',
     (e) => {
-      if (gesture && e.buttons && Math.hypot(e.clientX - gesture[0], e.clientY - gesture[1]) > 4) {
+      if (
+        gesture &&
+        !course?.moving &&
+        e.buttons &&
+        Math.hypot(e.clientX - gesture[0], e.clientY - gesture[1]) > 4
+      ) {
         gesture = null;
         beforeChange();
       }
@@ -119,7 +128,10 @@ export function viewport(el, assets, onRender, beforeChange, events) {
   ctrl.minZoom = 0.48;
   ctrl.maxZoom = 3.2;
   ctrl.addEventListener('change', () => (dirty = true));
-  studio(scene);
+  const lightGroup = new T.Group();
+  studio(lightGroup);
+  scene.add(lightGroup);
+  let course;
   let w,
     h,
     sceneDef,
@@ -134,6 +146,12 @@ export function viewport(el, assets, onRender, beforeChange, events) {
     w = el.clientWidth;
     h = el.clientHeight;
     if (!w || !h) return;
+    if (course) {
+      renderer.setSize(w, h, false);
+      course.resize();
+      dirty = true;
+      return;
+    }
     const span = Math.max(
       sceneDef.span,
       (h / w) *
@@ -153,7 +171,12 @@ export function viewport(el, assets, onRender, beforeChange, events) {
     renderer.setSize(w, h, false);
     dirty = true;
   }
-  new ResizeObserver(size).observe(el);
+  // setSize clears the WebGL buffer. Repaint inside the observer so a presentation toggle
+  // cannot display a frame of detached labels before the next animation callback.
+  new ResizeObserver(() => {
+    size();
+    draw(performance.now());
+  }).observe(el);
   function place(pos, target, zoom) {
     ctrl.target.copy(target);
     camera.position.copy(pos);
@@ -168,6 +191,8 @@ export function viewport(el, assets, onRender, beforeChange, events) {
         .sub(to)
         .normalize(),
       from = ctrl.target.clone();
+    const distance = course?.distance || 12;
+    if (course) to.add(course.center);
     const start = camera.position.clone().sub(from).normalize();
     // Flush momentum from any ongoing drag before changing camera frames.
     ctrl.autoRotate = false;
@@ -176,7 +201,7 @@ export function viewport(el, assets, onRender, beforeChange, events) {
     ctrl.enableDamping = true;
     tween = null;
     if (!animate || matchMedia('(prefers-reduced-motion:reduce)').matches) {
-      place(goal.multiplyScalar(12).add(to), to, z);
+      place(goal.multiplyScalar(distance).add(to), to, z);
       ctrl.update();
       return;
     }
@@ -188,12 +213,12 @@ export function viewport(el, assets, onRender, beforeChange, events) {
         k = t * t * (3 - 2 * t);
       const target = from.clone().lerp(to, k);
       const dir = start.clone().applyQuaternion(new T.Quaternion().slerp(q, k));
-      place(dir.multiplyScalar(12).add(target), target, T.MathUtils.lerp(zoom, z, k));
+      place(dir.multiplyScalar(distance).add(target), target, T.MathUtils.lerp(zoom, z, k));
       if (t >= 1) tween = null;
     };
   }
   function focusAt(e) {
-    if (!sceneDef) return;
+    if (!sceneDef || course) return;
     if (ctrl.target.lengthSq() > 0.00001 || camera.zoom >= 2.95) {
       beforeChange();
       view();
@@ -321,16 +346,32 @@ export function viewport(el, assets, onRender, beforeChange, events) {
     const dt = T.MathUtils.clamp((now - prev) * 0.001, 0, 0.075);
     prev = now;
     if (!sceneDef || !w || !h || !mounted()) return;
+    if (course && !course.live) return;
     if (rebuild) make();
-    ctrl.autoRotate = !!state.spin && !active && !tween && !hands.active;
+    ctrl.autoRotate = !!state.spin && !active && !tween && !hands.active && !course?.moving;
     if (tween) tween(now);
     else ctrl.update(dt);
     if (state.playing && !hands.active) {
-      state.time += dt * state.rate;
+      if (!sceneDef.sound) state.time += dt * state.rate;
       dirty = true;
     }
-    if (!dirty) return;
+    if (!dirty && !course?.dynamic) return;
     dirty = false;
+    if (course) {
+      try {
+        if (state.playing && !sceneDef.model.duration) events.advance();
+        course.beforeRender(dt * state.rate);
+        renderer.render(scene, camera);
+        course.afterRender();
+        onRender(now);
+      } catch (error) {
+        course.dispose();
+        course = null;
+        sceneDef = null;
+        events.failed(error);
+      }
+      return;
+    }
     let angle = tick(state.time, state.playing);
     if (sceneDef.id === 'cube' && state.playing) state.values[0] = Math.round(angle);
     renderer.render(scene, camera);
@@ -342,22 +383,59 @@ export function viewport(el, assets, onRender, beforeChange, events) {
   });
   renderer.setAnimationLoop(draw);
   return {
-    load(def, s) {
+    load(def, s, files) {
+      course?.dispose();
+      course = null;
+      tween = null;
+      rebuild = false;
+      lightGroup.visible = !def.model;
       sceneDef = def;
       state = s;
       hands.reset(def, s);
       size();
+      if (def.model) {
+        dispose(model);
+        layer.replaceChildren();
+        labels = [];
+        renderer.clear();
+        const restoreView = () => view(s.camera || def.view, s.zoom || 1, s.target, false);
+        course = mountCourse({
+          renderer,
+          scene,
+          model,
+          camera,
+          ctl: ctrl,
+          box: el,
+          def,
+          state: s,
+          files,
+          events,
+          invalidate: () => {
+            dirty = true;
+          },
+          restoreView,
+        });
+        return;
+      }
       view(s.camera || def.view, s.zoom || 1, s.target, false);
       make();
       draw(performance.now());
     },
     refresh() {
-      rebuild = true;
+      if (course) course.update();
+      else if (sceneDef) rebuild = true;
     },
     paint() {
       dirty = true;
     },
     view,
+    dismiss: () => course?.dismiss(),
+    async ready() {
+      const opening = course;
+      if (opening) await opening.ready;
+      if (!sceneDef || (opening && (!opening.live || course !== opening)))
+        throw Error('场景已切换或未能加载');
+    },
     zoom(f) {
       tween = null;
       camera.zoom = T.MathUtils.clamp(camera.zoom * f, 0.48, 3.2);
@@ -365,12 +443,35 @@ export function viewport(el, assets, onRender, beforeChange, events) {
       dirty = true;
     },
     pose() {
+      if (course) {
+        if (!course.live)
+          return { camera: state.camera, target: state.target, zoom: state.zoom, isolated: !!state.isolated };
+        const target = ctrl.target.clone().sub(course.center);
+        const pos = camera.position.clone().sub(ctrl.target).normalize().multiplyScalar(12).add(target);
+        return {
+          camera: pos.toArray(),
+          target: target.toArray(),
+          zoom: camera.zoom,
+          isolated: course.isolated,
+        };
+      }
       return { camera: camera.position.toArray(), target: ctrl.target.toArray(), zoom: camera.zoom };
     },
+    cover() {
+      const img = document.createElement('canvas');
+      const scale = Math.min(480 / Math.max(w, 1), 360 / Math.max(h, 1));
+      img.width = Math.max(1, Math.round(w * scale));
+      img.height = Math.max(1, Math.round(h * scale));
+      renderer.render(scene, camera);
+      img.getContext('2d').drawImage(canvas, 0, 0, img.width, img.height);
+      return img.toDataURL('image/webp', 0.85);
+    },
     async png() {
+      await this.ready();
       if ((sceneDef.id === 'earth' || sceneDef.globe) && !world?.image) await ready;
       if (rebuild) make();
-      tick(state.time, state.playing);
+      if (course) course.beforeRender(0);
+      else tick(state.time, state.playing);
       const ratio = renderer.getPixelRatio(),
         factor = Math.min(3000, renderer.capabilities.maxTextureSize) / Math.max(w, h);
       try {
@@ -381,6 +482,7 @@ export function viewport(el, assets, onRender, beforeChange, events) {
         );
       } finally {
         renderer.setDrawingBufferSize(w, h, ratio);
+        renderer.render(scene, camera);
         dirty = true;
       }
     },

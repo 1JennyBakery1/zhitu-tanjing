@@ -1,3 +1,4 @@
+import { curriculum, dataById, lessonReadings } from './curriculum.js';
 import { additions } from './extensions.js';
 // Controls: name, min, max, step, default, unit. Time is rolled forward by the renderer.
 export const scenes = [
@@ -207,7 +208,10 @@ export const scenes = [
 const readings = new Map(additions.map((d) => [d.id, d.stats]));
 export const latitude = (n) =>
   Math.abs(n) < 0.05 ? '赤道' : (n > 0 ? '北纬 ' : '南纬 ') + Number(Math.abs(n).toFixed(1)) + '°';
-export function stats(id, [a, b, c], t = 0) {
+scenes.push(...curriculum());
+export function stats(id, values, t = 0) {
+  if (dataById.has(id)) return lessonReadings(dataById.get(id), values, t);
+  const [a, b, c] = values;
   if (readings.has(id)) return readings.get(id)(a, b, c, t);
   if (id === 'earth') {
     const r = Math.PI / 180,

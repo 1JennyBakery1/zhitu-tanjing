@@ -55,7 +55,10 @@ try {
   await p.mouse.move(1, 1);
   await p.waitForTimeout(400);
   await p.screenshot({ path: 'docs/本版新增.png' });
-  await p.click('[data-open=interior]');
+  if (await p.locator('#curriculum').count()) {
+    await p.click('[data-open=seven-chem-distillation]');
+    await p.waitForSelector('.stage[data-ready=true]', { timeout: 20000 });
+  } else await p.click('[data-open=interior]');
   await p.waitForFunction(() => getComputedStyle(document.querySelector('.toast')).opacity === '0');
   await p.mouse.move(1, 1);
   await p.waitForTimeout(560);

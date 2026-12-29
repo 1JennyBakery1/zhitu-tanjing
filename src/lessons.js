@@ -1,3 +1,4 @@
+import { scenes } from './catalog.js';
 // Each checkpoint changes the scene itself. Teacher can still adjust individual values in place.
 import { additions } from './extensions.js';
 export const lessons = {
@@ -43,3 +44,5 @@ export const lessons = {
     ['拆开结构并隐藏名称，试着辨认细胞器。', [195, 66, 1], { layers: [true, true, false] }],
   ],
 };
+
+for (const d of scenes) if (d.model) lessons[d.id] = d.steps;

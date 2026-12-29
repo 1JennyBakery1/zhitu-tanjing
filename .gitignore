@@ -3,3 +3,9 @@ checks/
 *.zip
 *.log
 archive/
+# Personal / noncommercial classroom source and compiled materials
+/src/seven/
+/assets/curriculum/
+/dist/*.html
+/dist/*.html.tmp
+*.zip.tmp

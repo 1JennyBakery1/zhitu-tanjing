@@ -1,6 +1,10 @@
 import * as T from 'three';
 import { builders, dispose } from './models.js';
-import { studio } from './view.js';
+import { studio, createRenderer } from './view.js';
+import { mountCourse } from './course-scene.js';
+import { resources } from './resources.js';
+
+export const supportsPreview = (def) => def && (!def.model || def.orbit);
 
 // Shared by the offline cover generator and the single live preview on the shelf.
 const shots = {
@@ -14,15 +18,16 @@ const shots = {
   cell: { span: 5.05, view: [0.44, 0.46, 1], values: [125, 3, 1] },
 };
 export function preview(assets) {
-  const renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
+  const renderer = createRenderer('low-power');
   const canvas = renderer.domElement;
   renderer.setSize(720, 480, false);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 4, -4, 0.01, 100),
     model = new T.Group();
-  studio(scene);
-  scene.add(model);
-  let frame, world;
+  const lights = new T.Group();
+  studio(lights);
+  scene.add(lights, model);
+  let frame, world, course;
   const globe = new T.TextureLoader().loadAsync(assets.earth).then((tex) => {
     tex.userData.shared = true;
     tex.colorSpace = T.SRGBColorSpace;
@@ -31,10 +36,66 @@ export function preview(assets) {
   function stop() {
     cancelAnimationFrame(frame);
     canvas.remove();
+    course?.dispose();
+    course = null;
+    lights.visible = true;
     dispose(model);
+  }
+  async function showCourse(def, host) {
+    lights.visible = false;
+    const state = { values: [...def.presets[0][1]], layers: [false, false, false], time: 0 };
+    const ctl = { target: new T.Vector3(), update() {} };
+    const active = (course = mountCourse({
+      renderer,
+      scene,
+      model,
+      camera,
+      ctl,
+      box: host,
+      def,
+      state,
+      card: true,
+      files: resources(def, assets),
+      events: {
+        failed(error) {
+          console.warn('预览不可用', def.id, error);
+        },
+      },
+      invalidate() {},
+      restoreView() {},
+    }));
+    await active.ready;
+    if (active !== course) return;
+    if (!active.live || !host.isConnected) {
+      stop();
+      return;
+    }
+    const center = active.center.clone(),
+      offset = camera.position.clone().sub(center),
+      up = new T.Vector3(0, 1, 0);
+    const start = performance.now();
+    let last = -Infinity;
+    function paint(now) {
+      if (active !== course) return;
+      if (!host.isConnected) {
+        stop();
+        return;
+      }
+      frame = requestAnimationFrame(paint);
+      if (now - last < 40 || document.hidden) return;
+      last = now;
+      const theta = 0.58 * Math.sin((now - start) * 0.00068);
+      camera.position.copy(offset).applyAxisAngle(up, theta).add(center);
+      camera.lookAt(center);
+      active.fitProjection();
+      renderer.render(scene, camera);
+    }
+    paint(start);
+    host.append(canvas);
   }
   function show(def, host, live = true) {
     stop();
+    if (def.model) return showCourse(def, host);
     const {
       view,
       values = def.controls.map((c) => c[4]),

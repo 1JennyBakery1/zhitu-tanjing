@@ -1,3 +1,4 @@
+import { descriptionOf } from './curriculum.js';
 import { icon } from './icons.js';
 import { lessons } from './lessons.js';
 import { frameOf, exampleFrame, maxSteps } from './course.js';
@@ -35,11 +36,11 @@ export function arrange({
    <div class="plan-info"><span>${icon('layers')}${plan.length} / ${maxSteps} 步</span><span>每步保留参数、视角和播放状态</span></div>
    ${
      empty
-       ? `<div class="plan-empty">${icon('spark')}<b>从当前画面开始</b><p>记录第一个问题，回到工作台调节模型，再记录下一步。也可以从现有的三步示例改起。</p></div>`
+       ? `<div class="plan-empty">${icon('spark')}<b>从当前画面开始</b><p>记录第一个问题，回到工作台调节模型，再记录下一步。也可以从现有的分步示例改起。</p></div>`
        : `<div class="plan-list">${plan
            .map(
              (p, i) => `<article class="plan-row ${i === active ? 'selected' : ''}">
-     <button data-recall="${i}" title="查看这一步"><b>${i + 1}</b><span><strong>${encode(p.prompt)}</strong><small>${def.controls[0][0]} ${p.frame.values[0]}${def.controls[0][5]}　·　${p.frame.playing ? '播放' : '静止'}${p.hint ? '　·　含提示' : ''}</small></span></button>
+     <button data-recall="${i}" title="查看这一步"><b>${i + 1}</b><span><strong>${encode(p.prompt)}</strong><small>${encode(descriptionOf(def, p.frame.values, 0))}　·　${p.frame.playing ? '播放' : '静止'}${p.hint ? '　·　含提示' : ''}</small></span></button>
      <div class="row-tools"><button data-up="${i}" aria-label="上移第 ${i + 1} 步" ${!i ? 'disabled' : ''}>${icon('arrow')}</button><button data-down="${i}" aria-label="下移第 ${i + 1} 步" ${i === plan.length - 1 ? 'disabled' : ''}>${icon('arrow')}</button><button data-edit="${i}">编辑</button></div>
     </article>`,
            )
@@ -89,9 +90,16 @@ export function arrange({
     modal(
       adding ? `记录第 ${plan.length + 1} 步` : `编辑第 ${i + 1} 步`,
       `<form class="sequence step-form">
- <label>课堂问题或步骤名称<input required maxlength="56" id="prompt" value="${encode(entry?.prompt || '')}" placeholder="例如，摆长减半，周期会减半吗？"></label>
+ <label>课堂问题或步骤名称<input required maxlength="${def.model ? 300 : 56}" id="prompt" value="${encode(entry?.prompt || '')}" placeholder="例如，摆长减半，周期会减半吗？"></label>
  <label>展开提示后显示的内容（选填）<textarea id="hint" rows="3" maxlength="400" placeholder="写下观察方法或参考答案">${encode(entry?.hint || '')}</textarea></label>
- <div class="step-facts">${icon('eye')}<span>当前画面　${def.controls.map(([name, , , , , unit], j) => name + ' ' + frame.values[j] + unit).join(' · ')}</span></div>
+ <div class="step-facts">${icon('eye')}<span>当前画面　${encode(
+   def.controls
+     .map((_, j) =>
+       def.model?.params[j].hidden && !(def.sound && j < 2) ? '' : descriptionOf(def, frame.values, j),
+     )
+     .filter(Boolean)
+     .join(' · '),
+ )}</span></div>
  ${adding ? '' : `<label class="replace"><input type="checkbox" id="replace">用当前画面替换原画面</label>`}
  <div class="plan-buttons"><button type="button" data-cancel>返回</button><button type="submit" class="primary">${adding ? '记录并继续' : '保存修改'}</button></div>
  ${adding ? '' : '<button type="button" class="drop-step" data-remove>删除这一步</button>'}</form>`,

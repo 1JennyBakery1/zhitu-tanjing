@@ -11,6 +11,8 @@ const paths = {
   undo: '<path d="m8 4-5 5 5 5M3 9h11a5.5 5.5 0 0 1 0 11H9"/>',
   redo: '<path d="m16 4 5 5-5 5m5-5H10a5.5 5.5 0 0 0 0 11h5"/>',
   grade: '<path d="m2 9 10-5 10 5-10 5Zm4 2v6q6 5 12 0v-6m4-2v7"/>',
+  speech: '<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-6 4v-4H4q-1 0-1-1V5q0-1 1-1Zm3 5h10M7 13h7"/>',
+  flask: '<path d="M9 3h6M10 3v6l-6 10q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/>',
   math: '<path d="m3 19 16-16 2 17H3Zm9-4 4-4v4Z"/>',
   atom: '<ellipse cx="12" cy="12" rx="10.7" ry="4.4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10.7" ry="4.4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
   leaf: '<path d="M5 18C-1 6 14 7 20 3c1 13-5 20-15 15Zm-2 3 12-11"/>',

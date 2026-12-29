@@ -1,8 +1,10 @@
+import { choices } from './curriculum.js';
 import { scenes, stats } from './catalog.js';
 import { lessons } from './lessons.js';
 // Store only what is visible in a single step. Never nest a course in its own steps.
 export const maxSteps = 24;
 export const maxBytes = 12 * 1024 * 1024;
+// Keep the on-disk schema identifier used by backups from before the rename.
 export const backupType = 'zhitu-tanjing.lessons';
 export function exampleFrame(id, index, rate = 1) {
   const d = scenes.find((v) => v.id === id),
@@ -11,7 +13,8 @@ export function exampleFrame(id, index, rate = 1) {
   return {
     values: [...values],
     layers: opts.layers || [true, true, true],
-    camera: opts.view || d.view,
+    camera: opts.view || (d.model ? undefined : d.view),
+    ...(d.model ? { isolated: false } : {}),
     target: [0, 0, 0],
     zoom: opts.zoom || 1,
     time: 0,
@@ -21,7 +24,19 @@ export function exampleFrame(id, index, rate = 1) {
     frozen: opts.compare == null ? null : stats(id, guide[opts.compare][1], 0),
   };
 }
-export function frameOf({ values, layers, camera, target, zoom, time, rate, playing, spin, frozen }) {
+export function frameOf({
+  values,
+  layers,
+  camera,
+  target,
+  zoom,
+  time,
+  rate,
+  playing,
+  spin,
+  frozen,
+  isolated,
+}) {
   return {
     values: [...values],
     layers: [...layers],
@@ -33,6 +48,7 @@ export function frameOf({ values, layers, camera, target, zoom, time, rate, play
     playing,
     spin: !!spin,
     frozen: frozen ?? null,
+    ...(isolated != null ? { isolated: !!isolated } : {}),
   };
 }
 const fail = () => {
@@ -56,6 +72,11 @@ function vector(v) {
 function validateFrame(raw, def) {
   requireValid(raw && Array.isArray(raw.values) && raw.values.length === def.controls.length);
   const values = raw.values.map((v, i) => {
+    const options = def.model && choices(def, i, raw.values);
+    if (options) {
+      requireValid(options.some(([n]) => v === n));
+      return v;
+    }
     const [, min, max, step] = def.controls[i];
     requireValid(bounded(v, min, max) && Math.abs((v - min) / step - Math.round((v - min) / step)) < 1e-5);
     return v;
@@ -63,10 +84,12 @@ function validateFrame(raw, def) {
   requireValid(
     Array.isArray(raw.layers) && raw.layers.length === 3 && raw.layers.every((x) => typeof x === 'boolean'),
   );
-  for (const flag of ['spin', 'playing']) requireValid(raw[flag] == null || typeof raw[flag] === 'boolean');
-  const camera = vector(raw.camera ?? def.view),
+  for (const flag of ['spin', 'playing', 'isolated'])
+    requireValid(raw[flag] == null || typeof raw[flag] === 'boolean');
+  // New models determine their default angle after their geometry has loaded.
+  const camera = def.model && raw.camera == null ? undefined : vector(raw.camera ?? def.view),
     target = vector(raw.target ?? [0, 0, 0]);
-  requireValid(Math.hypot(...camera.map((v, i) => v - target[i])) > 0.001);
+  if (camera) requireValid(Math.hypot(...camera.map((v, i) => v - target[i])) > 0.001);
   const zoom = raw.zoom ?? 1,
     time = raw.time ?? 0,
     rate = raw.rate ?? 1;
@@ -75,10 +98,14 @@ function validateFrame(raw, def) {
   );
   let frozen = null;
   if (raw.frozen != null) {
-    requireValid(Array.isArray(raw.frozen) && raw.frozen.length === 3);
+    // A previous observation can contain different measurements (e.g. the radius of a circumcircle).
+    requireValid(
+      Array.isArray(raw.frozen) && (def.model ? bounded(raw.frozen.length, 1, 5) : raw.frozen.length === 3),
+    );
+    const labels = def.model ? null : stats(def.id, values, 0);
     frozen = raw.frozen.map((row, i) => {
       requireValid(Array.isArray(row) && row.length === 2);
-      return [stats(def.id, values, 0)[i][0], text(row[1], 60)];
+      return [def.model ? text(row[0], 128) : labels[i][0], text(row[1], def.model ? 512 : 60, !!def.model)];
     });
   }
   return frameOf({
@@ -91,6 +118,7 @@ function validateFrame(raw, def) {
     rate,
     playing: raw.playing === true,
     spin: raw.spin === true,
+    isolated: def.model ? raw.isolated === true : undefined,
     frozen,
   });
 }
@@ -100,7 +128,7 @@ function validateRecord(raw, filename) {
   const name = filename
     ? filename
         .replace(/\.html?$/i, '')
-        .replace(/^知途探境-/, '')
+        .replace(/^知途(?:课堂|探境)-/, '')
         .replace(/-v\d+\.\d+\.\d+$/, '')
         .slice(0, 42)
         .trim() || def.title
@@ -108,7 +136,7 @@ function validateRecord(raw, filename) {
   const entries = raw.plan ?? [];
   requireValid(Array.isArray(entries) && entries.length <= maxSteps);
   const plan = entries.map((p) => ({
-    prompt: text(p?.prompt, 56),
+    prompt: text(p?.prompt, def.model ? 300 : 56),
     hint: text(p.hint ?? '', 400, true),
     frame: validateFrame(p.frame, def),
   }));

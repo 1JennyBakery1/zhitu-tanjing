@@ -1,8 +1,71 @@
-import { stats } from './catalog.js';
+import { scenes, stats } from './catalog.js';
 import { exampleFrame } from './course.js';
 
-// The four sample lessons use the same editable plan format as teacher-created lessons.
+// Sample lessons use the same editable plan format as teacher-created lessons.
 const scripts = {
+  'seven-zh-peach': [
+    [
+      '沿着溪水读第一句，渔人记住了路程吗？',
+      '“缘”是沿着，“忘”写他无意间走远，也为后来寻路埋下线索。',
+      [0, 0, 0],
+    ],
+    [
+      '桃林出现在眼前时，哪个字让你感到意外？',
+      '补出“忽”。前一句沿溪而行，到了这里，眼前的景物突然变了。',
+      [1, 1, 0],
+    ],
+    [
+      '“芳草鲜美”写的是味道吗？',
+      '这里的“鲜美”指鲜艳美丽。联系“中无杂树”和“落英缤纷”复述眼前的画面。',
+      [0, 2, 0],
+    ],
+    [
+      '看着小船和溪流，复述渔人为什么继续往前走。',
+      '“甚异之”写出渔人对奇景的惊讶和好奇，所以他想走到桃林尽头。',
+      [2, 3, 0],
+    ],
+  ],
+  'seven-en-library': [
+    [
+      '听开头两句，两个人分别是谁？',
+      'A 想借书，B 询问借书证。注意 borrow 和 library card。',
+      [0, 0, 0],
+      { layers: [true, false, true] },
+    ],
+    [
+      '轮到你扮演读者，怎样问可以借多久？',
+      '先用 How long 开头，尝试自己提出问题。点选当前句，比较你的说法和原句。',
+      [1, 2, 0],
+    ],
+    [
+      '馆员给了两个时间信息，分别表示什么？',
+      '第一个时间表示能借多长时间，第二个表示到期日。用日历倒推借书日期。',
+      [0, 3, 0],
+    ],
+    [
+      '闭馆后要去哪里还书？请用馆员的口吻回答。',
+      '找到门旁的还书箱。用英语说清它在哪儿，再交换角色练一次。',
+      [2, 5, 0],
+    ],
+  ],
+  'seven-chem-distillation': [
+    [
+      '沿着装置看一遍，哪一侧装着盐水？',
+      '左边的蒸馏烧瓶中是盐水，沿导管向右可以找到冷凝管和接收瓶。',
+      [0, 0],
+    ],
+    ['水从烧瓶进入导管，发生了什么变化？', '水吸热后由液态变为气态，形成水蒸气。盐主要留在烧瓶中。', [3, 27]],
+    [
+      '冷凝管中两条流动路径相通吗？',
+      '水蒸气在内管中放热液化，外层夹套里的冷却水帮助带走热量。两条路径彼此隔开。',
+      [4, 58],
+    ],
+    [
+      '观察接收瓶，能解释蒸馏怎样把水和盐分开吗？',
+      '水先汽化再液化，成为馏出液。盐不易挥发，主要留在原烧瓶中。',
+      [7, 98],
+    ],
+  ],
   volume: [
     [
       '同底等高的圆锥和圆柱，谁装的水更多？',
@@ -105,7 +168,7 @@ const scripts = {
     ],
   ],
 };
-export const sampleIds = Object.keys(scripts);
+export const sampleIds = Object.keys(scripts).filter((id) => scenes.some((d) => d.id === id));
 export function sampleCourse(id) {
   const steps = scripts[id];
   const plan = steps.map(([prompt, hint, values, options = {}]) => {
