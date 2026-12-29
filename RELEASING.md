@@ -14,6 +14,7 @@
 
 | 日期 | 标签 | 应用提交 | 验收 | 备份 |
 | --- | --- | --- | --- | --- |
+| 2026-12-30 | [v0.6.1](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.6.1) | [8b7216d](https://github.com/1JennyBakery1/zhitu-tanjing/commit/8b7216d28e87774d817307029c458eac623fd904) | 正式站与离线版均可直接使用七科 574 件教具和 7 节示范课。通过七科换课、听读、答题、保存及导出复测。 | [v0.6.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.6.0) |
 | 2026-12-30 | [v0.6.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.6.0) | [276313d](https://github.com/1JennyBakery1/zhitu-tanjing/commit/276313d4571752b08e80ba3b1dea7b157654dc6c) | 已更名为知途课堂。Pages 首页与新旧离线下载内容一致，34 个链接、24 份示例和 56 份旧课件通过。正式站使用本机文件载入七科 574 件教具，验证刷新、听读、答题、整课导出、缓存移除与恢复。详见[验证记录](docs/验证记录.txt)。 | [v0.4.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.4.0) |
 | 2026-12-24 | [v0.4.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.4.0) | `6e8511e` | Windows 桌面 Chrome 159，在线版和重新下载的离线版均通过 24 个教具、72 个基础步骤、四科示范课入口、步骤改编、整课导出、备份与导入复测。逐课验证公开示例和解压后的教师包，另核对 40 份旧版示例的数据导入。触控与 WebGL 上下文恢复使用浏览器模拟，未实测教室触控一体机。 | [v0.3.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.3.0) |
 | 2026-12-24 | [v0.3.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.3.0) | `864a816` | Windows 桌面 Chrome 159，在线版与公开下载的离线版均通过 24 个教具、72 步演示、主题切换、滑块调参和 HTML 导出复测。公开示例与教师包解压后的 24 节单课逐一验证。未实测教室触控一体机。 | [v0.2.0](https://github.com/1JennyBakery1/zhitu-tanjing/releases/tag/v0.2.0) |

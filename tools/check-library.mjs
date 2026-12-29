@@ -41,7 +41,7 @@ try {
   for (const id of ['earth', 'seven-zh-peach']) await p.click(`[data-heart=${id}]`);
   await group('hearts');
   assert.equal((await ids()).length, 2);
-  console.log('七科、574 件、56 个专题、7 节示范课、跨来源检索与收藏通过');
+  console.log('七科、574 件、56 个专题、7 节示范课、联合检索与收藏通过');
   await p.click('[data-open=earth]');
   await p.evaluate(() => (window.lastCanvas = document.querySelector('.stage canvas')));
   assert.deepEqual(await p.locator('[data-id]').evaluateAll((els) => els.map((el) => el.dataset.id)), all);
@@ -90,7 +90,10 @@ try {
   await group('hearts');
   assert.equal((await ids()).length, 2);
   await group('mine');
-  assert.equal(await p.innerText('.caption b'), '英语试讲');
+  // A new tile may not be painted yet because the gallery uses content-visibility: auto.
+  await p.waitForFunction(() => document.querySelector('.caption b')?.innerText === '英语试讲');
+  await p.click('[data-open="seven-en-library"]');
+  await p.waitForSelector('.stage[data-ready=true][data-model="seven-en-library"]');
   assert.deepEqual(errors, []);
   console.log('七科共用画布、听读、答题、导出课件断网重开、刷新与存档通过');
 } finally {
