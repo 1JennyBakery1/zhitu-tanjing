@@ -274,7 +274,7 @@
 .result-count {
   font-weight: 540;
 }
-.results-bar .new-only {
+.results-bar .shelf-action {
   display: inline-flex;
   gap: 0.42rem;
   align-items: center;
@@ -287,20 +287,16 @@
   border: 1px solid var(--edge);
   min-height: 2rem;
 }
-.new-only b {
-  font-size: 0.86em;
-  font-weight: 650;
-}
-.new-only .icon {
+.shelf-action .icon {
   width: 1rem;
   height: 1rem;
 }
-.new-only[aria-pressed='true'] {
+.shelf-action[aria-pressed='true'] {
   background: #1072ed;
   color: white;
   box-shadow: 0 3px 12px #007bff33;
 }
-.new-only[hidden] {
+.shelf-action[hidden] {
   display: none;
 }
 .tile:is([data-tile='section'], [data-tile='lever'], [data-tile='shadow'], [data-tile='volume']) {

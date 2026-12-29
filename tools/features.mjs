@@ -47,19 +47,20 @@ try {
   );
   const total = scenes.length + catalogue.length;
   assert.equal(await count(), total);
-  await p.click('[data-new]');
-  assert.equal(await count(), catalogue.length || 16);
-  for (const subject of catalogue.length
-    ? ['语文', '数学', '英语', '地理', '物理', '化学', '生物']
-    : ['数学', '地理', '物理', '生物']) {
-    await p.click(`[data-subject=${subject}]`);
-    assert.equal(await count(), catalogue.filter((d) => d.subject === subject).length || 4);
+  assert.equal(await p.locator('[data-new]').count(), 0);
+  const all = [...scenes, ...catalogue];
+  const subjects = [...new Set(all.map((d) => d.subject))];
+  assert.equal(await p.locator('[data-subject]').count(), subjects.length + 1);
+  for (const subject of subjects) {
+    await p.click(`[data-subject="${subject}"]`);
+    const expected = all.filter((d) => d.subject === subject).map((d) => d.id).sort();
+    const actual = await p.locator('.tile').evaluateAll((els) => els.map((el) => el.dataset.tile).sort());
+    assert.deepEqual(actual, expected);
   }
-  await p.click('[data-new]');
-  assert.equal(await count(), catalogue.length ? 106 : 6);
   await group('all');
   assert.equal(await count(), total);
-  pass('近期新增筛选、各科模板数量和完整教具库通过');
+  assert.equal(await p.innerText('.result-count'), `共 ${total} 个教具`);
+  pass('学科筛选与教具总数一致，每件教具只显示一次');
   await p.emulateMedia({ colorScheme: 'dark' });
   await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
   await pref('light');

@@ -591,7 +591,7 @@ const earthScience = [
     ],
   },
 ];
-const subject = (d, name) => ({ ...d, subject: name, introduced: '0.3' });
+const subject = (d, name) => ({ ...d, subject: name });
 export const additions = geometry.flatMap((d, i) => [
   subject(d, '数学'),
   subject(mechanics[i], '物理'),

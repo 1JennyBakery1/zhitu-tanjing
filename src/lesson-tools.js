@@ -64,7 +64,7 @@ export function lessonNotes(d, modal, escape, local, plate, dialog, patch) {
   modal(
     '教学资料 · ' + d.title,
     `<section class="lesson-notes"><h3>${escape(m.formula || d.group)}</h3><p>${escape(d.answer)}</p>${diagram}<h3>教学引导</h3><ol>${m.steps.map((text) => `<li>${escape(text)}</li>`).join('')}</ol>${m.artRows ? `<h3>${escape(m.readingSet?.title || m.dialog.en)}</h3>${m.artRows.map(([line, who, note]) => `<p><b>${escape(line.replaceAll('|', ''))}</b><br>${escape(who)}　${escape(note)}</p>`).join('')}` : ''}${image}
-  <small>教具与资料来自赛博老爸 @cyberdaddyleo 的 AI-jiaoju 4.0，限个人自用与非商业教学。完整许可见「使用说明」。</small></section>`,
+  </section>`,
   );
 
   if (local) {

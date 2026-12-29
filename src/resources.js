@@ -13,7 +13,7 @@ function request(url, key) {
     if (!pending.delete(key)) return;
     script.remove();
     if (data) resolve(data);
-    else reject(new Error('未能加载本地资料 ' + key));
+    else reject(new Error('未能加载教学资料 ' + key));
   };
   pending.set(key, { promise, finish });
   script.onerror = script.onload = () => finish(null);
@@ -36,9 +36,7 @@ export function resources(def, media) {
       const inline = document.getElementById('asset-' + key);
       const data = inline
         ? Promise.resolve(JSON.parse(inline.textContent))
-        : globalThis.zhituLibrary?.active
-          ? globalThis.zhituLibrary.asset(key)
-          : request('assets/curriculum/' + key + '.js', key);
+        : request('assets/curriculum/' + key + '.js', key);
       jobs.set(
         file,
         data.then((value) => (entries[file] = value)),

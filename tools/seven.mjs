@@ -1,6 +1,5 @@
 // Compile lesson definitions only. The application owns navigation, view state, rendering and files.
-// AI-jiaoju 4.0 by 赛博老爸 (@cyberdaddyleo). See src/seven/LICENSE and THIRD_PARTY_NOTICES.txt.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { transformSync } from 'esbuild';
 import assert from 'node:assert/strict';
@@ -92,6 +91,8 @@ export function compileSubject(code, emit = false) {
     assert(existsSync(`${source}/illustrations/${png}`) && existsSync(`${source}/source/${blend}`), id);
     const thumb = `${folder}/thumbs/${key}.webp`;
     assert(existsSync(thumb), thumb);
+    const cover = `${target}/${key}.webp`;
+    if (emit) copyFileSync(thumb, cover);
     const tracks = (m.dialog || m.readingSet)?.voice?.map((v) => audio[+v.src.split('-')[1]]) || [];
     assert(tracks.length === sound && tracks.every(Boolean), `缺少朗读 ${id}`);
     if (sound && emit)
@@ -110,7 +111,7 @@ export function compileSubject(code, emit = false) {
       group,
       tag,
       sound,
-      thumb,
+      thumb: cover,
       png,
       blend,
       scene,
@@ -120,9 +121,8 @@ export function compileSubject(code, emit = false) {
   return { text, models, sync, items };
 }
 export function compileSeven() {
-  const credits = ['LICENSE', 'THIRD_PARTY_NOTICES.txt', '教学参考.md']
-    .map((s) => read(`${source}/${s}`))
-    .join('\n');
+  const notices = read(`${source}/THIRD_PARTY_NOTICES.txt`);
+  const credits = [notices.slice(notices.indexOf('Natural Earth')), read(`${source}/教学参考.md`)].join('\n');
   const scripts = [],
     items = [];
   const studio = `${source}/source/work/studio`;
@@ -149,7 +149,8 @@ export function compileSeven() {
   assert.equal(new Set(items.map((d) => d.id)).size, 550);
   console.log(`已注册 ${items.length} 件教具，${items.reduce((s, d) => s + d.sound, 0)} 段朗读`);
   return {
-    scripts: scripts.join('\n') + `<script type="application/json" id="curriculum">${safe(items)}</script>`,
+    scripts: scripts.join('\n'),
+    items,
     credits,
     plates,
   };

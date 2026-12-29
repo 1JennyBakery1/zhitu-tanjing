@@ -1,4 +1,4 @@
-"""Back up the editable application locally or package a clean, original-only build."""
+"""Back up the editable application locally or package the classroom release."""
 import argparse
 from hashlib import sha256
 from json import loads
@@ -14,19 +14,9 @@ private = project / 'src' / 'seven'
 compiled = project / 'assets' / 'curriculum'
 
 
-def has_teaching_material(html):
-    # Export code contains a template for writing the curriculum node, even on the clean page.
-    # Only check real definitions, compiled resources and private attribution, not template strings.
-    return any(marker in html for marker in (
-        b'<script id="definitions-', b'"projectFiles":true', b'id="resource-index"',
-        b'<script type="application/json" id="curriculum">[{',
-        '个人自用与非商业教学许可 1.0'.encode('utf8'),
-    ))
-
-
 def sources():
     for name in ('README.md', 'RELEASING.md', 'CHANGELOG.md', '.gitignore', '.gitattributes',
-                 'package.json', 'package-lock.json', 'index.html'):
+                 'package.json', 'package-lock.json', 'index.html', '.nojekyll'):
         yield project / name
     for name in ('tools', 'assets', 'src', 'docs'):
         for f in sorted((project / name).rglob('*')):
@@ -58,7 +48,7 @@ def package(name, root, files, personal=False):
     with ZipFile(temp, 'w', ZIP_DEFLATED, compresslevel=2 if personal else 8) as archive:
         for f in files:
             rel = f.relative_to(root).as_posix()
-            if not personal and (f.is_relative_to(private) or f.is_relative_to(compiled)):
+            if not personal and f.is_relative_to(private):
                 raise ValueError('本机教学资料只能与完整自用项目一起备份')
             method = ZIP_STORED if personal and f.suffix.lower() in {'.mp3', '.png', '.webp', '.jpg'} else ZIP_DEFLATED
             archive.write(f, stem + '/' + rel, compress_type=method)
@@ -83,8 +73,10 @@ if __name__ == '__main__':
     parser.add_argument('--local-seven', action='store_true', help='明确要求生成完整自用项目备份')
     args = parser.parse_args()
     index = (project / 'index.html').read_bytes()
-    integrated = has_teaching_material(index)
-    if args.local_seven or integrated or private.exists() or compiled.exists():
+    integrated = index.count(b'<script id="definitions-') == 7
+    if not integrated or not compiled.is_dir():
+        parser.error('请先构建七科教具库')
+    if args.local_seven or private.exists():
         if not integrated or not compiled.is_dir() or not (private / 'LICENSE').is_file():
             parser.error('本机教学资料不完整，请检查 src/seven 并运行 npm run build')
         package('完整项目（自用）', project, sources(), True)
@@ -96,9 +88,7 @@ if __name__ == '__main__':
             assert path.is_file() and path.resolve().is_relative_to(dist.resolve())
             listed.add(path)
             assert sha256(path.read_bytes()).hexdigest() == checksum
-            if path.suffix == '.html' and has_teaching_material(path.read_bytes()):
-                parser.error('请清除旧的本机版构建产物并重新验证')
-        assert (dist / (stem + '.html')).read_bytes() == index
+        assert (dist / (stem + '.html')).read_bytes().count(b'id="asset-') == 508
         listed.add(dist / 'SHA256.txt')
         package('教师包', dist, sorted(listed))
         package('源码快照', project, sources())

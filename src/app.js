@@ -12,7 +12,6 @@ import { scenes, stats, latitude } from './catalog.js';
 import { viewport } from './view.js';
 import { diagramView } from './diagram.js';
 import { icon } from './icons.js';
-const libraryCache = globalThis.zhituLibrary;
 const title = '知途课堂',
   media = JSON.parse(document.getElementById('media').textContent),
   initial = JSON.parse(document.getElementById('lesson').textContent);
@@ -196,7 +195,7 @@ function renderLibrary() {
     `<p class="empty">${savedOnly && !saves.length ? '调好参数后，点顶部的「保存」即可保存这节课。' : '没有找到匹配的教具'}</p>`;
   for (const img of all('#list [data-thumb]')) img.src = gallery.byId(img.dataset.thumb).thumb;
   $('.inventory').innerHTML =
-    `<span>${records.length} 个${savedOnly ? '课件' : '教具'}</span><span>${savedOnly ? '本机保存' : '离线可用'}</span>`;
+    `<span>${records.length} 个${savedOnly ? '课件' : '教具'}</span><span>${savedOnly ? '本机保存' : location.protocol === 'file:' ? '离线可用' : '按需加载'}</span>`;
   all('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', (b.dataset.tab === 'mine') === savedOnly));
 }
 function format(i, v) {
@@ -516,7 +515,7 @@ function startView() {
           $('.stage').dataset.ready = 'error';
           $('.model-status').hidden = false;
           $('.model-status').innerHTML =
-            '模型未能加载，请确认本地资料完整。<button data-act="retry">重新加载</button>';
+            '模型未能加载，请检查网络或文件是否完整。<button data-act="retry">重新加载</button>';
           act('png').disabled = act('export').disabled = true;
         },
         edit(index, value, key) {
@@ -752,7 +751,7 @@ async function download(whole = false) {
       if (def.plate) assets.plates = { [def.code]: media.plates[def.code] };
       const item = JSON.parse($('#curriculum').textContent).find((row) => row.id === def.id);
       if (def.model.gallery || def.sound) {
-        if (media.projectFiles) item.thumb = view.cover();
+        if (!item.thumb.startsWith('data:')) item.thumb = view.cover();
       } else delete item.thumb;
       delete item.png;
       delete item.blend;
@@ -810,39 +809,9 @@ async function full() {
 function nextUid() {
   return saves.reduce((uid, v) => (Number.isSafeInteger(v.uid) ? Math.max(uid, v.uid + 1) : uid), Date.now());
 }
-function confirmLibrary(file) {
-  if (file.size !== libraryCache.size) {
-    return modal(
-      '无法载入教材',
-      `<p>请选择本机完整项目中的「知途课堂 v${VERSION}.html」。普通单课和课件备份最大为 12 MB。</p>`,
-    );
-  }
-  if (libraryCache.active) return modal('七科教材已载入', '<p>回到教具库，可直接搜索或切换学科。</p>');
-  modal(
-    '载入本机教材',
-    `<p>将 550 件教具加入现有教具库，合计 574 件。文件只保存在此浏览器，约占 ${Math.ceil(file.size / 1048576)} MB。不会上传文件，也不会覆盖已有课件。</p>
-  <p>请仅使用本人有权使用的教材。可在首页的「使用说明」中移除教材缓存。</p>
-  <div class="plan-buttons"><button data-act="close">取消</button><button class="primary" id="install-library">确认载入</button></div>`,
-  );
-  $('#install-library').onclick = async () => {
-    modal('正在校验本机教材', '<p role="status">正在核对文件完整性，校验通过后将刷新教具库。</p>');
-    try {
-      await libraryCache.install(file);
-    } catch (error) {
-      modal('无法载入教材', `<p>${encode(error.message)}</p>`);
-    }
-  };
-}
-function libraryHelp() {
-  if (!libraryCache) return '';
-  if (!libraryCache.active)
-    return `<h3>本机教材</h3><p>已有七科完整项目时，打开「我的课件 → 导入课件」，选择完整项目 dist 中的「知途课堂 v${VERSION}.html」。通过校验后直接在这里使用全部教具。教材只存放在此浏览器。</p>`;
-  return `<h3>本机教材已载入</h3><p>七科教具均可使用。教材只保存在此浏览器，清理网站数据后需要重新载入。</p>${app.classList.contains('browsing') ? '<button class="guide-link" data-act="forgetLibrary">移除本机教材缓存</button>' : ''}`;
-}
 async function importFile(file) {
   if (!file) return;
   try {
-    if (libraryCache && file.size > maxBytes && /\.html?$/i.test(file.name)) return confirmLibrary(file);
     if (file.size > maxBytes) throw Error('文件超过 12 MB，请选择本应用的课件备份或单课 HTML。');
     const { additions, skipped } = decodeCourses(await file.text(), file.name, saves);
     if (!additions.length) {
@@ -880,20 +849,6 @@ async function importFile(file) {
   }
 }
 const actions = {
-  forgetLibrary() {
-    if (!libraryCache?.active || !app.classList.contains('browsing')) return;
-    modal(
-      '移除本机教材缓存？',
-      '<p>将恢复为 24 件内置教具。课件、收藏和原文件都会保留，重新载入教材后可以继续使用。</p><div class="plan-buttons"><button data-act="close">取消</button><button class="primary" id="remove-library">确认移除</button></div>',
-    );
-    $('#remove-library').onclick = async () => {
-      try {
-        await libraryCache.remove();
-      } catch {
-        modal('未能移除', '<p>请检查浏览器的本地存储权限后重试。</p>');
-      }
-    };
-  },
   retry() {
     load(current.id, { ...snapshot(), uid: s.saved });
   },
@@ -1127,7 +1082,7 @@ const actions = {
   help() {
     modal(
       title,
-      `<p>v${VERSION}　·　离线互动教具</p>${libraryHelp()}${initial ? '' : '<h3>备课</h3><p>点「示范课」试讲可改编的四步课件，点「近期新增」查看新教具，也可以按学科、学段或关键词查找。选中学科后点「设为默认」，下次打开优先显示该学科。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p><h3>自编课件</h3><p>点「编排步骤」，记录画面或沿用分步示例。每个教具可编排 24 步。「保存」会保留一份本机副本。「导出整课」会把全部步骤和提示写入一个离线 HTML。回到首页「我的课件」，可备份全部已保存课件，或导入 JSON 和单课 HTML。备份不含收藏和最近使用记录。</p>'}${scenes.some((d) => d.model) ? '<h3>教材与练习</h3><p>点「教学资料」查看引导和原文，本机项目还可放大查看透明插图、保存原图和下载建模工程。「随堂练习」提供作答和解析。语文、英语可点句子朗读、循环跟读或按角色练习。带进度条的实验可以拖动定位，静态教具的播放键会依次切换预设。所有学科共用「我的课件」和备份。</p>' : ''}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。带手形按钮的教具可以切换操作方式。试试上下拖动球的截面、拖动右钩码或点地球选位置。生物教具可点标注查看结构卡片。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」或「我的步骤」开始讲授，用左右方向键切换步骤，点步数跳转。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p><details><summary>来源与许可</summary><pre>${encode($('#credits').textContent)}</pre></details>`,
+      `<p>v${VERSION}　·　互动教具</p>${initial ? '' : '<h3>备课</h3><p>点「示范课」试讲可改编的四步课件，也可以按学科、学段、专题或关键词查找。选中学科后点「设为默认」，下次打开优先显示该学科。爱心收藏模板，「最近使用」可继续上次的状态。点参数数字可直接输入，南纬请用负数。Ctrl+Z 撤销，Ctrl+Shift+Z 重做。「PNG」导出当前模型的透明图片，不含文字标注。首页显示器图标可跟随系统切换主题。</p><h3>自编课件</h3><p>点「编排步骤」，记录画面或沿用分步示例。每个教具可编排 24 步。「保存」会保留一份本机副本。「导出整课」会把全部步骤和提示写入一个离线 HTML。回到首页「我的课件」，可备份全部已保存课件，或导入 JSON 和单课 HTML。备份不含收藏和最近使用记录。</p>'}${scenes.some((d) => d.model) ? `<h3>教材与练习</h3><p>点「教学资料」查看引导和原文。${media.projectFiles ? '还可查看透明插图、保存原图和下载建模工程。' : ''}「随堂练习」提供作答和解析。语文、英语可点句子朗读、循环跟读或按角色练习。带进度条的实验可以拖动定位，静态教具的播放键会依次切换预设。所有学科共用「我的课件」和备份。</p>` : ''}<h3>课堂操作</h3><p>拖动模型旋转，滚轮或双指缩放。带手形按钮的教具可以切换操作方式。试试上下拖动球的截面、拖动右钩码或点地球选位置。生物教具可点标注查看结构卡片。双击模型聚焦，再次双击还原。单击立方体恢复视角，眼睛切换正视、俯视和侧视。空格播放或暂停，Esc 退出演示或关闭浮层。</p><p>点「分步示例」或「我的步骤」开始讲授，用左右方向键切换步骤，点步数跳转。点击模型上方的问题可以查看提示和参考答案。点击「保留读数对照」，再拖动滑块比较前后数值。${initial ? '点击「调整参数」可在这份课件中继续操作。' : '选择「导出 HTML」会保存当前教具的参数、视角、主题和播放进度。只复制这一份文件就能在支持 WebGL 2 的浏览器中继续演示。'}</p>`,
     );
   },
 };
@@ -1287,7 +1242,6 @@ if (initial) {
 } else {
   gallery = shelf({ app, media, read, store, toast, encode, getSaves: () => saves, open: select });
   route();
-  if (libraryCache?.warning) modal('未载入本机教材', `<p>${encode(libraryCache.warning)}</p>`);
   window.addEventListener('popstate', route);
   window.addEventListener('pagehide', keep);
   document.addEventListener('visibilitychange', () => {

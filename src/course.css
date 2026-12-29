@@ -376,10 +376,10 @@
   display: flex;
   gap: 0.54rem;
 }
-.results-bar .new-only:hover {
+.results-bar .shelf-action:hover {
   background: var(--selected);
 }
-.results-bar .new-only[aria-pressed='true']:hover {
+.results-bar .shelf-action[aria-pressed='true']:hover {
   background: #0064d7;
 }
 .sample-list img {
@@ -399,7 +399,7 @@
   font-weight: 500;
 }
 @media (max-width: 480px) {
-  .results-bar .new-only {
+  .results-bar .shelf-action {
     font-size: 0.86rem;
     padding: 0 0.6rem;
     gap: 0.24rem;
@@ -409,7 +409,7 @@
   }
 }
 @media (max-width: 390px) {
-  .results-bar .new-only .icon {
+  .results-bar .shelf-action .icon {
     display: none;
   }
   .results-bar {

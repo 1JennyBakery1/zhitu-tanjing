@@ -18,12 +18,6 @@ const covers = {
   throw: '调节发射角，比较水平射程',
   cell: '拆分细胞，辨认内部结构',
 };
-const front = ['earth', 'section', 'flower', 'lever', 'moon', 'cube', 'spring', 'dna'];
-const recentVersion = scenes
-  .map((d) => d.introduced)
-  .filter(Boolean)
-  .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-  .at(-1);
 const empty = {
   recent: '打开过的教具会出现在这里，可继续上次的演示。',
   hearts: '点击教具右上角的爱心，把常用模板收藏到这里。',
@@ -61,11 +55,6 @@ const topics = {
 };
 const topicOf = (d) => d.group || Object.keys(topics).find((key) => topics[key].split(' ').includes(d.id));
 function featuredScenes(subjects) {
-  if (!scenes.some((d) => d.model))
-    return [
-      ...front.map((id) => scenes.find((d) => d.id === id)),
-      ...scenes.filter((d) => !front.includes(d.id)),
-    ];
   // Lead with a familiar example and give each subject space in the first two rows.
   const first = [
     'earth',
@@ -78,7 +67,24 @@ function featuredScenes(subjects) {
     'seven-geo-volcanoCut',
   ];
   const rows = first.map((id) => scenes.find((d) => d.id === id)).filter(Boolean);
-  const columns = subjects.map((name) => scenes.filter((d) => d.subject === name && !first.includes(d.id)));
+  // Interleave topics within each subject so similar lessons from either collection sit together.
+  const columns = subjects.map((name) => {
+    const groups = new Map();
+    for (const d of scenes) {
+      if (d.subject !== name || first.includes(d.id)) continue;
+      const topic = topicOf(d);
+      if (!groups.has(topic)) groups.set(topic, []);
+      groups.get(topic).push(d);
+    }
+    const ordered = [];
+    while (groups.size) {
+      for (const [topic, items] of groups) {
+        ordered.push(items.shift());
+        if (!items.length) groups.delete(topic);
+      }
+    }
+    return ordered;
+  });
   for (let i = 0; i < Math.max(...columns.map((a) => a.length)); i++)
     for (const group of columns) if (group[i]) rows.push(group[i]);
   return rows;
@@ -94,7 +100,6 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
   const subjects = Object.fromEntries(
     Object.entries(allSubjects).filter(([name]) => name === '全部' || scenes.some((d) => d.subject === name)),
   );
-  const extended = scenes.some((d) => d.model);
   const groups = Object.keys(subjects)
     .slice(1)
     .map((name) => [
@@ -182,8 +187,8 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
     <label class="finder glass">${icon('search')}<input type="search" aria-label="搜索全部教具或知识点" placeholder="搜索教具或知识点" autocomplete="off"><kbd>/</kbd></label>
    </div>
  </div>
- <div class="results-bar"><div class="scope"><div class="result-count" role="status" aria-live="polite"></div><select class="topic-filter" aria-label="按专题筛选" data-topic></select><button class="new-only" data-default hidden></button></div><div class="discover"><button data-act="samples" class="new-only">${icon('book')}示范课</button><button class="new-only" data-new aria-pressed="false">${icon('spark')}近期新增 <b></b></button></div>
-    <div class="course-tools" hidden><button class="glass" data-act="backup" title="下载所有已保存课件的 JSON 备份">${icon('save')}备份课件</button><button class="glass" data-act="restore" title="导入备份、单课 HTML 或本机教材">${icon('folder')}导入课件</button><input hidden id="course-file" type="file" accept=".json,.htm,.html"></div></div>
+ <div class="results-bar"><div class="scope"><div class="result-count" role="status" aria-live="polite"></div><select class="topic-filter" aria-label="按专题筛选" data-topic></select><button class="shelf-action" data-default hidden></button></div><div class="discover"><button data-act="samples" class="shelf-action">${icon('book')}示范课</button></div>
+    <div class="course-tools" hidden><button class="glass" data-act="backup" title="下载所有已保存课件的 JSON 备份">${icon('save')}备份课件</button><button class="glass" data-act="restore" title="导入备份或单课 HTML">${icon('folder')}导入课件</button><input hidden id="course-file" type="file" accept=".json,.htm,.html"></div></div>
  <div class="cards"></div>
  </div>`;
   app.insertBefore(home, $('main'));
@@ -193,8 +198,7 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
     topic = $('[data-topic]');
   const pref = read('subject', '全部');
   let preferred = Object.hasOwn(subjects, pref) ? pref : '全部';
-  let newOnly = false,
-    page = 'all',
+  let page = 'all',
     subject = preferred,
     position = 0,
     runner,
@@ -205,7 +209,7 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
     const v = read(k, []);
     return Array.isArray(v) ? v : [];
   };
-  // Unavailable lessons stay in storage if the teacher detaches a local library temporarily.
+  // Keep records from older or custom builds even if their templates are unavailable.
   const savedFavorites = list('favorites'),
     savedRecent = list('recent');
   const otherFavorites = savedFavorites.filter((id) => !byId(id));
@@ -277,19 +281,15 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
         : page === 'hearts'
           ? Array.from(favorites, byId)
           : collection;
-    const matching = search(pool, query.value, subject, grade.value, topic?.value);
+    const filtered = search(pool, query.value, subject, grade.value, topic?.value);
     $('.course-tools').hidden = !isMine;
     $('[data-act=backup]').disabled = !getSaves().length;
-    const fresh = matching.filter((v) => byId(v.id).introduced === recentVersion);
-    const filtered = newOnly ? fresh : matching;
     $('.discover').hidden = page !== 'all';
     const pin = $('[data-default]');
     pin.hidden = page !== 'all' || subject === '全部';
     pin.setAttribute('aria-pressed', preferred === subject);
     pin.textContent = preferred === subject ? '取消默认' : '设为默认';
     pin.title = `${subject} · ${pin.textContent}`;
-    $('[data-new] b').textContent = fresh.length;
-    $('[data-new]').setAttribute('aria-pressed', newOnly);
     nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.group === page));
     home
       .querySelectorAll('[data-subject]')
@@ -317,11 +317,10 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
       cards.innerHTML = `<div class="nothing">${icon(none ? tabs[page][0] : 'search')}<h2>${none ? ['', '还没有使用记录', '还没有收藏', '还没有保存的课件'][Object.keys(tabs).indexOf(page)] : '没有匹配的教具'}</h2><p>${none ? empty[page] : '试试其他关键词，或清除学科和学段筛选。'}</p><button class="primary" data-clear="${none ? 'all' : page}">${none ? '浏览教具库' : '清除筛选'}</button></div>`;
     }
     $('.result-count').textContent =
-      `${page === 'all' ? (newOnly ? '近期新增' : '共') + ' ' + filtered.length + ' 个教具' : tabs[page][1] + ' · ' + filtered.length + ' 个'}`;
+      page === 'all' ? `共 ${filtered.length} 个教具` : `${tabs[page][1]} · ${filtered.length} 个`;
   }
   function reset(key) {
     page = key;
-    newOnly = false;
     subject = '全部';
     grade.value = '';
     if (topic) topic.value = '';
@@ -340,7 +339,6 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
   };
   if (topic)
     topic.onchange = () => {
-      newOnly = false;
       home.scrollTop = 0;
       render();
     };
@@ -384,12 +382,6 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
       toast(preferred === '全部' ? '已取消默认学科' : `下次打开将显示${subject}教具`);
       return;
     }
-    if ('new' in d) {
-      newOnly = !newOnly;
-      home.scrollTop = 0;
-      render();
-      return;
-    }
     if (d.subject) {
       subject = d.subject;
       if (topic) topic.value = '';
@@ -413,7 +405,7 @@ export function shelf({ app, media, read, store, toast, encode, getSaves, open }
     setFavorite,
     isFavorite: (id) => favorites.has(id),
     byId,
-    entries: (input, field, saved) => search(saved || (extended ? collection : scenes), input, field),
+    entries: (input, field, saved) => search(saved || collection, input, field),
     subjects: Object.keys(subjects),
     render,
     showMine: () => reset('mine'),

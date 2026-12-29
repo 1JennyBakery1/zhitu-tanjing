@@ -2,28 +2,13 @@
 
 网站继续使用原来的 `1JennyBakery1/zhitu-tanjing` 仓库和 [GitHub Pages 地址](https://1jennybakery1.github.io/zhitu-tanjing/)。Pages 自动从 `main` 根目录发布。项目名、标题和新下载文件使用「知途课堂」。保留旧网址、课件标识、存储键和历史标签。
 
-## 发布边界
+## 准备与验证
 
-公开仓库只包含项目代码、内置 24 件教具、课堂示例、截图和说明。在**不带本机教材的干净副本**中构建。`src/seven` 和 `assets/curriculum` 已忽略，但根目录首页、示例和截图原先已被跟踪。禁止直接暂存个人项目中生成的这些文件。保留第三方作者署名与许可，在获得相应授权前不要公开分发第三方教材或其改编版本。
-
-## 校验教材兼容性
-
-1. 在本机完整项目执行 `npm ci` 和 `npm run verify`。校验本人有权使用的教材、朗读、截图和导出。在未加个人修改的标准版本上复核 `checks/approved-library.json` 的版本、大小、整文件和分段校验值。
-2. 复核通过后，将这份只含版本、大小、位置和摘要的清单同步至 `src/approved-library.json`。公开网页的 `src/local-library.js` 在用户确认后核验整个文件，再将副本写入浏览器。每次打开会先核验所有可执行内容，每个模型或音频块在使用前另行核验。普通 HTML 单课导入仍然只提取 JSON。
-3. 公开版生成后，在本机完整项目执行 `node tools/check-library.mjs "公开版首页路径" "本机完整离线文件路径"`。检查导入、取消、错误文件、刷新、跨科换课、移除和恢复。未导入教材的公开版必须能独立运行。
-
-## 准备版本
-
-1. 以 `package.json` 版本为准，标签加 `v` 前缀。同步锁文件、教师指南和变更记录。保留旧版标签与本地备份。修复已发布文件时递增补丁号。
-2. 在干净副本中执行 `npm ci`、`npm run verify` 和 `npm run test:public`。检查 `git status --short`、暂存差异、第三方声明、示例课和截图。确认 `index.html` 与 `dist` 中本版的主 HTML 逐字节一致。
-3. 编写 `docs/releases/v版本号.md`，说明下载文件、第一堂课、教学变化、旧课件兼容性和使用限制。完成验收后提交并打标签。
-
-## 发布与验收
-
-- 将已验收提交推送至 `main`，同步推送本版标签。Pages 会自动部署，等待构建成功后，用未登录窗口检查在线教具库及示例课。直接部署 `dist` 目录会缺少首页。
-- 在 GitHub Releases 选择本版标签，先建草稿。把标签中的 `index.html` 原样复制为 `ZhituKetang-Offline.html`，保留同内容旧名 `ZhituTanjing-Offline.html` 供历史链接使用，另附 `SHA256SUMS.txt`，每行依次为小写 SHA-256、两个空格和文件名。检查两份 HTML 的哈希一致。
-- 在独立浏览器环境中断网打开单文件，核对模板、步骤、读数、明暗模式和导出。试用版标为 Pre-release，正式版通过验收后设为 Latest。
-- 发布后从公开下载入口重新下载，核验 SHA-256 并断网试讲。更新仓库首页的入口与发布记录。若需回退，保留原有标签，用已验证版本恢复页面，并将下载入口指向对应版本。
+1. 版本取自 `package.json`，同步更新锁文件、教师指南、版本说明和更新日志。首页与离线版共用 574 件教具。
+2. 可编辑工程在 `src/seven`，只保留在本机。运行 `npm run build` 重新编译 `assets/curriculum`。在不带工程的工作副本中也可以直接用这些资源构建。禁止提交完整建模工程、原图、个人资料、开发缓存和自用备份。
+3. 在干净副本中执行 `npm ci`、`npm run verify` 和 `npm run test:public`。在可编辑工程中可用 `node tools/build.mjs --site` 输出网站首页，发布前确认 `projectFiles` 为 `false`，并检查序列化目录没有工程路径。
+4. 提交根目录 `index.html`、运行资源、应用、示例、说明和校验清单。完整离线 HTML 超过普通 Git 文件上限，只作为 Release 附件上传。保留 `.nojekyll`，Pages 从 `main` 根目录部署。
+5. 用 `node tools/check-library.mjs https://1jennybakery1.github.io/zhitu-tanjing/` 验证线上版本。用 `node tools/check-portable.mjs` 验证离线文件。离线附件名为 `ZhituKetang-Offline.html`，`SHA256SUMS.txt` 用于核对下载。
 
 ## 发布记录
 

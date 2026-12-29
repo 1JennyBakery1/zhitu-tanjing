@@ -1,4 +1,4 @@
-// Resolve optional studio functions from a verified local AI-jiaoju v4 source tree.
+// Resolve optional studio functions from a verified local classroom source tree.
 // No separate WebGL renderer, page events, animation loop or network calls are installed.
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';

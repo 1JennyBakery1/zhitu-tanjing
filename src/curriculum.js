@@ -94,7 +94,6 @@ export function curriculum(items, definitions = globalThis.zhituDefinitions) {
       controls,
       sets,
       quizzes,
-      introduced: '0.6.0',
       plate: [
         'cellMap',
         'waterCell',

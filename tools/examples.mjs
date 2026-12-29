@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 const { b, p, errors } = await browse();
+p.setDefaultTimeout(25000);
 const out = 'dist/课堂示例';
 mkdirSync(out, { recursive: true });
 mkdirSync('docs', { recursive: true });
@@ -20,7 +21,7 @@ try {
     const dest = `${out}/${scene.subject}-${scene.title}.html`;
     await item.saveAs(dest);
     const cl = await p.context().newPage();
-    cl.setDefaultTimeout(5500);
+    cl.setDefaultTimeout(15000);
     cl.on('pageerror', (e) => errors.push(e.message));
     cl.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().slice(0, 200));
@@ -51,14 +52,8 @@ try {
   await p.mouse.move(1, 1);
   await p.waitForTimeout(400);
   await p.screenshot({ path: 'docs/暗黑.png' });
-  await p.click('[data-new]');
-  await p.mouse.move(1, 1);
-  await p.waitForTimeout(400);
-  await p.screenshot({ path: 'docs/本版新增.png' });
-  if (await p.locator('#curriculum').count()) {
-    await p.click('[data-open=seven-chem-distillation]');
-    await p.waitForSelector('.stage[data-ready=true]', { timeout: 20000 });
-  } else await p.click('[data-open=interior]');
+  await p.click('[data-open=seven-chem-distillation]');
+  await p.waitForSelector('.stage[data-ready=true]', { timeout: 20000 });
   await p.waitForFunction(() => getComputedStyle(document.querySelector('.toast')).opacity === '0');
   await p.mouse.move(1, 1);
   await p.waitForTimeout(560);

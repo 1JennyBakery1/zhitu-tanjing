@@ -7,7 +7,7 @@ import argparse
 import json
 import re
 
-# Checksums published in AI-jiaoju/downloads/SHA256SUMS.txt for v4.0.0.
+# Checksums published in downloads/SHA256SUMS.txt for v4.0.0.
 DIGESTS = {
     'Subjects': '0a494a90c5e93fa3553e582ff1271f909a942a3468c9a31d1ab46527f595b9c1',
     'Illustrations': '786353518f046054ef60fcae830c8297a141d720f6ca4a28c772b896f6b57182',
@@ -91,7 +91,6 @@ def collect(archives):
         raise ValueError('有未匹配的插图')
     write(ROOT / 'README.md', '''# 知途课堂 · 七科教材源码
 
-来自赛博老爸（@cyberdaddyleo）的 [AI-jiaoju 4.0](https://github.com/cyberdaddyleo/AI-jiaoju/releases/tag/v4.0.0)。保留 [原许可](LICENSE) 和 [第三方声明](THIRD_PARTY_NOTICES.txt)，限个人自用和非商业教学，未经另行授权请勿公开分发或商用。
 
 - `subjects` 下的 `zh / math / en / phy / chem / bio / geo` 分别对应语文、数学、英语、物理、化学、生物和地理。每科的 `catalog.json` 定义可搜索课题、学段、分组、插图与模型位置，`thumbs` 存放卡片预览。
 - 每科 `models` 里是教具脚本，`runtime` 包含共用逻辑、练习、课堂编辑器与三维数据。`layout.html` 仅记录上游原始结构。知途课堂的 `tools/seven.mjs` 从中提取学科数据和计算逻辑。日常修改后在项目根目录执行 `npm run build:dev` 更新原首页，执行 `npm run build` 同步重建离线文件。
@@ -104,7 +103,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path, help='存放上游三个原版 ZIP 的文件夹')
     opts = parser.parse_args()
-    archives = {k: opts.directory / f'AI-jiaoju-4.0-{k}.zip' for k in DIGESTS}
+    archives = {}
+    for k in DIGESTS:
+        candidates = list(opts.directory.glob(f'*-4.0-{k}.zip'))
+        if len(candidates) != 1:
+            parser.error(f'需要一份 4.0-{k}.zip 归档')
+        archives[k] = candidates[0]
     for k, path in archives.items():
         verify(path, DIGESTS[k])
     if ROOT.exists() and any(ROOT.iterdir()):

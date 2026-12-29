@@ -169,7 +169,7 @@ try {
       await page.evaluate(() => JSON.parse(document.getElementById('curriculum').textContent).length),
       1,
     );
-    assert((await page.textContent('#credits')).includes('赛博老爸'));
+    assert.equal(await page.textContent('#credits'), await p.textContent('#credits'));
     await act('nextStep', page);
     await ready(page);
     assert.equal(await page.innerText('.stepbar strong'), '2 / ' + steps);
